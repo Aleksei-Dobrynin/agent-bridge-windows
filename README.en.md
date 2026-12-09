@@ -29,12 +29,12 @@ How traffic flows: on the office or home Wi-Fi — **directly over the local net
 
 ### Features
 
-- 📱 **Full terminal on the phone** — xterm.js: typing, Esc/Tab/Ctrl-C, arrows, finger scrolling and selection, paste (control characters are stripped).
+- 📱 **Full terminal on the phone** — xterm.js: typing, Esc/Tab/Ctrl-C, arrows, finger scrolling (sensitivity in the app settings) and selection, paste (control characters are stripped).
 - 🤖 **Several agents** — Claude Code, opencode and any TUI agent from the config; the agent and its options are chosen per new session.
 - 🔔 **Permission requests on the phone** — "Claude asks for permission — Bash: …" with "Yes / Always: … / No" buttons right in the notification; answering on the PC clears it.
 - ✅ **Confirmation on the phone** — issuing a pairing code and enabling internet access are confirmed on an already paired phone with a check code.
 - 🌐 **Away from the PC's network** — the p2p tunnel (iroh) comes up by itself when the PC is not visible on Wi-Fi.
-- 🎙️ **Voice input** — dictation (faster-whisper on the PC), optional.
+- 🎙️ **Voice input** — dictation, recognized by the [localSTTapplication](#voice-input) STT server, optional.
 - 💾 **Sessions survive bridge restarts** — each lives in its own keeper process.
 
 > Technical description: [ARCHITECTURE.md](ARCHITECTURE.md) (in Russian).
@@ -68,7 +68,7 @@ How traffic flows: on the office or home Wi-Fi — **directly over the local net
 - Windows 10 or 11 (tested on Windows 11 26200), a personal user account (see the warning above)
 - [Node.js](https://nodejs.org/) 20+ (tested on 24.8)
 - At least one agent on `PATH`: [Claude Code](https://claude.com/claude-code) (`claude`, tested 2.1.284) and/or [opencode](https://opencode.ai) (`opencode`, tested v2.1.4)
-- *(optional)* Python 3.11 (`py -3.11`) + [`faster-whisper`](https://github.com/SYSTRAN/faster-whisper) — voice input
+- *(optional)* `localSTTapplication` STT server (`commands` profile) — voice input, see [below](#voice-input)
 - *(to build from source)* [Rust](https://rustup.rs/), JDK 17, Android SDK — see [Building from source](#building-from-source)
 
 **Phone:** Android 8.0+ (API 26). The "Always" button and confirming from a notification need Android 12+ (older versions confirm in the open app).
@@ -171,13 +171,14 @@ Config: `%LOCALAPPDATA%\ClaudeBridge\config.json` (created from `bridge\config.e
 | `port` | Bridge port, default `8790` (beacon `port+1`, tunnel entry `port+2`). |
 | `host` | `"auto"` — `127.0.0.1` plus the private (10/8, 172.16/12, 192.168/16) address of the main LAN adapter (virtual and VPN adapters are skipped, public addresses are never used, re-checked every 15 s); or an explicit address. |
 | `defaultAgent` | Default agent (`claude`). |
-| `agents` | Agents: `{ "claude": {}, "opencode": {} }`; your own — `"aider": { "type": "generic", "name": "Aider", "command": "aider", "args": [], "scroll": "pageKeys" }` (`scroll`: `wheel` or `pageKeys`). |
+| `agents` | Agents: `{ "claude": {}, "opencode": {} }`; your own — `"aider": { "type": "generic", "name": "Aider", "command": "aider", "args": [], "scroll": "pageKeys" }` (`scroll`: `wheel` or `pageKeys`; `scrollStep` — lines the TUI scrolls per wheel event, default claude 1, opencode 3, your own 1 — adjust if you changed Claude Code `/scroll-speed` or opencode `scroll.speed`). |
 | `projects` | Directories where the **phone** may start sessions; a path outside the list falls back to `defaultCwd`. |
 | `defaultCwd` | Default directory (`~` and `%VAR%` are expanded). |
 | `env` | Environment variables for all sessions (for example a proxy). |
 | `scrollbackBytes` | Scrollback buffer per session (1 MB in the template; 256 KB without the key). |
 | `maxSessions` | Session limit (default 24). |
-| `sttPython` / `sttPythonArgs` / `sttModel` / `sttLanguage` | Voice input: `py` + `["-3.11"]`, model `large-v3`, language `ru`. |
+| `sttUrl` / `sttLanguage` | Voice input: STT server address (`http://127.0.0.1:5001/api/v1/commands/transcribe`) and language (`ru` or `en`). Changing the server — edit and restart the bridge, no app rebuild. |
+| `sttTimeoutMs` / `sttMaxBytes` / `sttMaxQueue` | Recognition deadline (170000 ms), recording limit (10485760 bytes, as on the server), recording queue (4). |
 
 After editing the config, restart the bridge (sessions survive it):
 
@@ -202,11 +203,16 @@ Bridge log: `%LOCALAPPDATA%\ClaudeBridge\logs\bridge.log`.
 
 ### Voice input
 
+Recognized by the `localSTTapplication` STT server (route `POST /api/v1/commands/transcribe`, `commands` profile).
+The phone records 16 kHz WAV and sends it to the bridge, the bridge forwards it to `sttUrl`: the server (no
+authentication) stays behind the PC and is not exposed to the network; voice works through the tunnel too.
+Recordings are limited to 5 minutes.
+
 ```powershell
-py -3.11 -m pip install faster-whisper
+curl.exe -f http://localhost:5001/api/v1/commands/ready   # server is ready
 ```
 
-The model is loaded into memory on first use.
+Server on another machine — put its address into `sttUrl` and restart the bridge.
 
 ### Internet access (p2p)
 

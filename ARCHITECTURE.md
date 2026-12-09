@@ -26,7 +26,8 @@
   из `choices` адаптера («Да / Всегда: … / Нет», D-4, D-23.6); ответ уходит агенту семантически.
 - **Подтверждение операций владельца.** Выпуск кода сопряжения и включение интернет-доступа
   подтверждаются на уже сопряжённом телефоне с контрольным кодом (D-13, D-22).
-- **Голосовой ввод** — запись на телефоне, распознавание (faster-whisper) на ПК.
+- **Голосовой ввод** — запись на телефоне, распознавание на STT-сервере `localSTTapplication`; запись
+  пересылает мост (D-32).
 - **Вне сети ПК** — p2p-туннель (iroh, QUIC) без проброса портов и VPN.
 
 **Скоуп (D-9):** внутренняя утилита команды; каждый ставит её на свой личный рабочий ПК; только
@@ -55,7 +56,7 @@ Windows-хост; без Linux-режима и обратной совмести
    │            │        └─ claude.exe / opencode.exe --server … / generic         │
    │            ├─ адаптеры: claude (хуки) · opencode (SSE + API) · generic       │
    │            ├─ фоновый сервис opencode (opencode service, общий, D-12)        │
-   │            ├─ stt.py (py -3.11, faster-whisper)                              │
+   │            ├─ /stt → STT-сервер localSTTapplication (sttUrl, D-32)           │
    │            └─ claude-tunnel.exe listen (Rust, iroh p2p)                      │
    │  claude-mobile (attach.js) ── WSS 127.0.0.1:8790, токен владельца + пиннинг  │
    │  bridge-hook.js (хук Claude Code) ── POST /hook, токен хука + пиннинг        │
@@ -129,16 +130,19 @@ Windows-хост; без Linux-режима и обратной совмести
   "agents": { "claude": {}, "opencode": {} },
   "defaultCwd": "~", "projects": [],
   "env": {}, "scrollbackBytes": 1048576, "mdnsName": "claude-bridge",
-  "sttPython": "py", "sttPythonArgs": ["-3.11"], "sttModel": "large-v3", "sttLanguage": "ru"
+  "sttUrl": "http://127.0.0.1:5001/api/v1/commands/transcribe", "sttLanguage": "ru",
+  "sttTimeoutMs": 170000, "sttMaxBytes": 10485760, "sttMaxQueue": 4
 }
 ```
 
 - Создаётся из `config.example.json` (установщиком или при первом старте). Пути: `~`, `%VAR%`,
   `/` и `\`; относительные пути отбрасываются.
-- `agents.{id}.{type,name,command,prefixArgs,args,scroll,serviceFile}` (D-15.4); без ключа `agents` —
-  `claude` и `opencode`, если найдены. `claudeCommand`/`claudeArgs` больше не читаются (D-9).
+- `agents.{id}.{type,name,command,prefixArgs,args,scroll,scrollStep,serviceFile}` (D-15.4, D-31); без ключа `agents` —
+  `claude` и `opencode`, если найдены. `claudeCommand`/`claudeArgs` больше не читаются (D-9),
+  `sttPython`/`sttPythonArgs`/`sttModel`/`sttPrompt` — тоже (D-32); при старте — предупреждение.
 - `env` целиком попадает в окружение сессий. Порт можно переопределить `CLAUDE_BRIDGE_LISTEN_PORT`.
-- Без ключа: `scrollbackBytes` — 256 КБ, `maxSessions` — 24, `sttMaxQueue` — 4. `mdnsName` — имя
+- Без ключа: `scrollbackBytes` — 256 КБ, `maxSessions` — 24, `stt*` — значения из примера выше
+  (`lib/stt-client.js`, невалидный `sttUrl` отключает голос с записью в лог). `mdnsName` — имя
   mDNS-сервиса (имя хоста mDNS от него не зависит, см. «Обнаружение»).
 
 #### TLS (`lib/cert.js`, P-4)
@@ -215,7 +219,7 @@ Windows-хост; без Linux-режима и обратной совмести
 
 #### Адаптеры агентов (`agents/`, D-3, P-2, D-15.3)
 
-Контракт (`agents/index.js`): `id, name, options[], scroll ('wheel'|'pageKeys', D-10),
+Контракт (`agents/index.js`): `id, name, options[], scroll ('wheel'|'pageKeys', D-10), scrollStep (D-31),
 events ('hook'|'sse'|'none'), available(), spawnSpec(), isResumeLike(), onHook(), onInput(),
 subscribe(), reply()`. События адаптера (`status`, `request`, `requestClosed`, `notify`) применяет
 `lib/session-events.js`.
@@ -249,9 +253,15 @@ subscribe(), reply()`. События адаптера (`status`, `request`, `re
 
 #### Голосовой ввод — `POST /stt`
 
-Владелец или устройство; очередь ≤ `sttMaxQueue` (4) → 503; загрузка сразу на диск (`%TEMP%`),
-лимит 20 МБ → 413; постоянный воркер `stt.py` через `sttPython` + `sttPythonArgs` (`py -3.11`),
-таймаут 180 с; клиенту — обобщённая ошибка без путей.
+Владелец или устройство (D-32); очередь ≤ `sttMaxQueue` (4) → 503; загрузка сразу на диск (`%TEMP%`),
+лимит `sttMaxBytes` (10 МиБ) → 413; первые 12 байт не `RIFF…WAVE` → 415 («нужна запись WAV — обновите
+приложение»). Запись пересылает `lib/stt-client.js` на `sttUrl` (STT-сервер `localSTTapplication`,
+`POST /api/v1/commands/transcribe`, multipart `file` + `language`): один запрос к серверу за раз
+(сервер распознаёт по одной фразе), 429 → повтор через `Retry-After`, общий дедлайн `sttTimeoutMs`
+(170 с, меньше таймаута телефона 180 с). Клиенту — обобщённый текст: сервер недоступен (502), запись
+слишком длинная (413), таймаут (504), не настроен (503), не удалось распознать (500); деталь — в лог
+ПК. Сервер без авторизации остаётся за мостом: телефон ходит только на `/stt` (D-8), голос работает и
+через туннель.
 
 #### Интернет-доступ (p2p iroh)
 
@@ -330,11 +340,12 @@ scrollback. Протокол — JSON-строки после рукопожат
 - Изменение размера — событие `resize` stdout (на Windows нет `SIGWINCH`).
 - Конфликт resume — вопрос в консоли и повтор с `force` (D-7).
 
-### 3.6 `stt.py` — распознавание речи
+### 3.6 Распознавание речи — STT-сервер (D-32)
 
-Постоянный воркер `faster-whisper` (модель `large-v3`, CPU, int8), модель грузится один раз.
-Протокол — JSON-строки stdin/stdout. VAD-фильтр против галлюцинаций на тишине, `initial_prompt` для
-пунктуации, повторный проход, если длинный текст вернулся без знаков препинания.
+Локального воркера нет (`stt.py` удалён): распознаёт `localSTTapplication` — маршрут
+`/api/v1/commands/transcribe` (профиль `commands`, резидентный faster-whisper на CPU или GPU; модель и
+устройство выбираются на сервере). Формат — PCM WAV 16 кГц mono 16 бит, ≤ 300 с, ≤ 10 МиБ, язык `ru`
+или `en`. Смена сервера — `sttUrl` в `config.json` и перезапуск моста, без пересборки приложения.
 
 ### 3.7 Установщик (`install.ps1`, `uninstall.ps1`, `bridge/tools/`)
 
@@ -495,15 +506,17 @@ xterm в `assets/web` перед сборкой). `versionName "0.2.0"`, `versio
 #### Мост JS ↔ приложение
 
 - **`AppBridge`** (`@JavascriptInterface AndroidApp`):
-  - `openSettings()` — нативный экран настроек;
+  - `openSettings()` — нативный экран настроек (в т.ч. «Чувствительность прокрутки», D-31);
+  - `scrollSensitivity()` — положение регулятора (`0.5`, `0.75`, `1`, `1.5`, `2`; `SharedPreferences`
+    `scrollSensitivity`, одно на все ПК), страница читает его в начале каждого жеста;
   - **`wsUrl()`** — `ws://127.0.0.1:<wsPort>/ws?cbnonce=<proxyNonce>`. **Токен в
     JS не отдаётся** — его подставляет нативный ws-прокси; странице достаётся
     лишь nonce запуска (допускает нас к прокси, но сам по себе бесполезен);
   - `copyText` / `pasteText` — системный буфер обмена.
 - **`SttBridge`** (`AndroidSTT`): `start`/`stop`/`cancel`/`transcribe` — запись
-  `MediaRecorder` (AAC/MP4, 44.1 кГц) в `cache/stt.m4a`, отправка на `/stt` с
-  токеном, результат возвращается в JS (`window.sttResult`/`sttError`). Требует
-  `RECORD_AUDIO`.
+  `AudioRecord` (PCM 16 кГц mono, поток `stt-rec`) через `WavWriter` в `cache/stt.wav`, не дольше 300 с,
+  отправка на `/stt` (`audio/wav`) с токеном, результат возвращается в JS
+  (`window.sttResult`/`sttError`). Требует `RECORD_AUDIO`.
 
 #### WebView — настройки безопасности
 
@@ -710,6 +723,11 @@ token, fp, internet (флаг разрешения p2p), nodeTicket (iroh-адр
   (`\x1b[<64…M`, Claude Code и opencode), `pageKeys` — PageUp/PageDown (generic по умолчанию:
   системный ConPTY не пересылает включение режима мыши). Отправка — тип `scroll`, чтобы не
   переключать «владельца размера» PTY.
+- **Калибровка (D-31, `CB.scrollPlan`):** палец проходит `высота строки / чувствительность` px — текст
+  сдвигается на строку. Шаг: обычный буфер — 1 строка; `wheel` — `sessions[].scrollStep` строк (сколько
+  TUI листает за событие колеса: claude 1, opencode 3, generic 1, переопределяется
+  `agents.<id>.scrollStep`); `pageKeys` — экран. Остаток пути копится, инерции нет. Чувствительность —
+  `AndroidApp.scrollSensitivity()` (регулятор в настройках приложения), в браузере ПК — 1.
 - **Выделение:** долгое нажатие (500 мс) выделяет слово под пальцем, появляются
   два ползунка (`selh`), каждый тянется отдельно посимвольно. Жест
   перехватывается целиком (`preventDefault` на touchstart), иначе нативный
@@ -749,7 +767,8 @@ token, fp, internet (флаг разрешения p2p), nodeTicket (iroh-адр
 
 Долгое нажатие (350 мс) на кнопку отправки → запись (`AndroidSTT.start`), таймер,
 захват указателя (палец может дрожать). Отпускание → «Принять» (текст в поле) /
-«Ввод» (сразу в Claude). Обработка — `AndroidSTT.transcribe`, результат приходит
+«Ввод» (сразу в Claude). Через `CB.VOICE_MAX_SECONDS` (300 с, предел STT-сервера) запись
+останавливается сама, как при отпускании. Обработка — `AndroidSTT.transcribe`, результат приходит
 в `window.sttResult`.
 
 ---
@@ -765,7 +784,7 @@ token, fp, internet (флаг разрешения p2p), nodeTicket (iroh-адр
 только сопряжённое устройство), только владелец: `devices`, `setInternet`, `pairinfo`
 (+`confirmed`), `revokeDevice`, `issueLoginToken`, `rotateOwnerToken`.
 
-**Мост → клиент:** `sessions` (сессии с `agent`, `scroll`; `agents` с опциями; `projects`),
+**Мост → клиент:** `sessions` (сессии с `agent`, `scroll`, `scrollStep`; `agents` с опциями и `scrollStep`; `projects`),
 `created`, `createConflict` (`live`), `scrollback`, `output`, `resized`, `exit`, `status`,
 `notify` (`event`: `request|done|info`; для `request` — `requestId`, `choices:[{id,label}]`),
 `requestClosed`, `replyResult` (`ok`, `error: stale|failed`), `devices`, `internet`, `pairinfo`,
@@ -785,7 +804,7 @@ Pipe `\\.\pipe\claude-bridge-<32 hex>`; сначала взаимное HMAC-р�
 
 ### 7.4 HTTP-эндпоинты моста
 
-`POST /pair` (код → токен; только основной порт, без авторизации), `POST /stt` (владелец или
+`POST /pair` (код → токен; только основной порт, без авторизации), `POST /stt` (WAV; владелец или
 устройство), `POST /hook` (токен хука своей сессии), `GET /health` (владелец или устройство),
 `GET /?ott=…` (вход браузера; loopback, основной порт), статика (владелец или устройство).
 
@@ -930,8 +949,8 @@ xterm рисует.
 `confirmPending{checkCode}` в консоль, `confirmRequest{checkCode}` устройствам → человек сверяет код
 и нажимает «Разрешить» → `confirm{allow:true}` → туннель включается, `confirmResult`.
 
-**Голос:** долгое нажатие «отправить» → `MediaRecorder` → `POST /stt` → `stt.py` → текст в поле или
-сразу агенту.
+**Голос:** долгое нажатие «отправить» → `AudioRecord` (WAV 16 кГц) → `POST /stt` моста → `sttUrl`
+(`localSTTapplication`) → текст в поле или сразу агенту.
 
 **Уход из сети ПК:** ПК не виден в LAN > 15 с → BridgeService поднимает `claude-tunnel connect` по
 сохранённому `nodeTicket` → iroh до `listen` на ПК (allowlist NodeId) → `wss://127.0.0.1:<порт
@@ -961,6 +980,11 @@ xterm рисует.
 - **Веб-клиент, полоса запросов (D-24):** в `#reqbar` видны кнопки одного (верхнего) запроса,
   остальные — счётчиком «+N»; кнопки активны через 500 мс после смены верхнего запроса.
 - **`generic`** — только зеркало: без статусов, уведомлений и кнопок ответа.
+- **Прокрутка TUI (D-31):** меньше `scrollStep` строк за одно событие колеса TUI не прокрутит;
+  `scrollStep` opencode (3) вживую не замерен, а смена `/scroll-speed` Claude Code или
+  `scroll.speed` opencode требует той же правки `agents.<id>.scrollStep`.
+- **Голосовой ввод (D-32)** работает только при доступном STT-сервере `localSTTapplication`; запись —
+  до 5 минут; старые APK (m4a) получают 415 и должны обновиться.
 - **Android < 12 (API < 31):** без кнопки «Всегда»; подтверждение операций владельца — только в
   открытом приложении (M-4, D-15.10).
 - **Хук Claude Code в пользовательских настройках (P-6)** запускает `node` на каждое событие в

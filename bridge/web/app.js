@@ -816,8 +816,8 @@ $('#msg').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preven
 
 // ------------------------------------------------------------ голосовой ввод
 // Долгое нажатие на кнопку отправки: запись через нативный мост (AndroidSTT),
-// распознавание — whisper на ПК. «Принять» кладёт текст в поле для правки,
-// «Ввод» отправляет его в Claude сразу.
+// распознавание — STT-сервер, куда запись пересылает мост (D-32). «Принять» кладёт
+// текст в поле для правки, «Ввод» отправляет его в Claude сразу.
 
 const voice = {
   el: $('#voice'),
@@ -837,6 +837,11 @@ function voiceAvailable() { return typeof window.AndroidSTT !== 'undefined'; }
 function voiceTick() {
   const s = Math.floor((Date.now() - voice.startedAt) / 1000);
   voice.timer.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  // D-32: предел STT-сервера — запись останавливается, как будто кнопку отпустили
+  if (voice.recording && s >= CB.VOICE_MAX_SECONDS) {
+    voiceRelease();
+    voice.hint.textContent = 'Достигнут предел записи — 5 минут. «Принять» — текст в поле ввода, «Ввод» — сразу в Claude';
+  }
 }
 
 function voiceBegin() {

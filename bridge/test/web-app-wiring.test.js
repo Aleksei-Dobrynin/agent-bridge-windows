@@ -80,6 +80,23 @@ test('finger scroll (D-31): scrollPlan with session scrollStep and AndroidApp se
   assert.strictEqual(scrolls().length, 1, 'failing bridge -> sensitivity 1');
 });
 
+test('voice (D-32): recording stops itself at the 300 s server limit', async () => {
+  const app = await started();
+  let stopped = 0;
+  app.win.AndroidSTT = { start: () => true, stop: () => { stopped++; }, cancel() {}, transcribe() {} };
+  assert.strictEqual(app.win.CB.VOICE_MAX_SECONDS, 300);
+  app.run('voiceBegin()');
+  app.run('voiceTick()');
+  assert.strictEqual(stopped, 0, 'still recording');
+  app.run('voice.startedAt = Date.now() - 300 * 1000');
+  app.run('voiceTick()');
+  assert.strictEqual(stopped, 1, 'stopped at the limit');
+  assert.ok(!app.byId.voiceBtns.classList.contains('hidden'), 'accept/send buttons shown');
+  assert.match(app.byId.voiceHint.textContent, /5 минут/);
+  app.run('voiceTick()');
+  assert.strictEqual(stopped, 1, 'stopped once');
+});
+
 test('request bar: buttons from choices, armed after 500 ms, reply (D-4, review I-1)', async () => {
   const app = await started();
   const { byId } = app;

@@ -11,6 +11,8 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.net.http.SslError;
 import android.os.Build;
@@ -1032,13 +1034,20 @@ public class MainActivity extends Activity {
     }
 
     // ============================================== голосовой ввод (диктовка)
-    // Запись — нативным MediaRecorder, распознавание — whisper на ПК через мост.
+    // D-32: запись — AudioRecord в WAV (PCM 16 кГц mono, формат STT-сервера), распознавание —
+    // STT-сервер localSTTapplication, куда запись пересылает мост (/stt).
 
-    private MediaRecorder recorder;
+    /** Предел STT-сервера; web-интерфейс останавливает запись тем же пределом (CB.VOICE_MAX_SECONDS). */
+    private static final int STT_MAX_SECONDS = 300;
+
+    private AudioRecord recorder;
+    private Thread recThread;
+    private volatile boolean recording;
     private File sttFile;
 
     private class SttBridge {
 
+        @android.annotation.SuppressLint("MissingPermission") // разрешение проверено выше
         @JavascriptInterface
         public boolean start() {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -1046,34 +1055,55 @@ public class MainActivity extends Activity {
                         requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2));
                 return false;
             }
+            stopRecording(); // прошлая запись могла не закончиться
             try {
-                sttFile = new File(getCacheDir(), "stt.m4a");
-                recorder = new MediaRecorder();
-                recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
-                recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-                recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-                recorder.setAudioSamplingRate(44100);
-                recorder.setAudioEncodingBitRate(128000);
-                recorder.setOutputFile(sttFile.getAbsolutePath());
-                recorder.prepare();
-                recorder.start();
+                int rate = WavWriter.SAMPLE_RATE;
+                int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT);
+                if (min <= 0) return false;
+                int size = Math.max(min, rate / 5 * 2); // не меньше 200 мс звука
+                AudioRecord rec = new AudioRecord(MediaRecorder.AudioSource.MIC, rate,
+                        AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size);
+                if (rec.getState() != AudioRecord.STATE_INITIALIZED) {
+                    rec.release();
+                    return false;
+                }
+                sttFile = new File(getCacheDir(), "stt.wav");
+                WavWriter w = new WavWriter(sttFile, rate, 1);
+                long max = (long) STT_MAX_SECONDS * rate * 2;
+                recorder = rec;
+                recording = true;
+                rec.startRecording();
+                recThread = new Thread(() -> {
+                    byte[] buf = new byte[size];
+                    try {
+                        while (recording && w.dataBytes() < max) {
+                            int n = rec.read(buf, 0, buf.length);
+                            if (n < 0) break; // микрофон отобран / ошибка
+                            int keep = (int) Math.min(n, max - w.dataBytes());
+                            if (keep > 0) w.write(buf, keep);
+                        }
+                    } catch (Exception ignored) {
+                    } finally {
+                        try { w.close(); } catch (Exception ignored) {}
+                    }
+                }, "stt-rec");
+                recThread.start();
                 return true;
             } catch (Exception e) {
-                releaseRecorder();
+                stopRecording();
                 return false;
             }
         }
 
         @JavascriptInterface
         public void stop() {
-            try { if (recorder != null) recorder.stop(); } catch (Exception ignored) {}
-            releaseRecorder();
+            stopRecording();
         }
 
         @JavascriptInterface
         public void cancel() {
-            try { if (recorder != null) recorder.stop(); } catch (Exception ignored) {}
-            releaseRecorder();
+            stopRecording();
             if (sttFile != null) sttFile.delete();
         }
 
@@ -1098,7 +1128,7 @@ public class MainActivity extends Activity {
                     Request req = new Request.Builder()
                             .url("https://" + host + ":" + port + "/stt")
                             .header("Cookie", "bridgeToken=" + token)
-                            .post(RequestBody.create(audio, MediaType.get("audio/mp4")))
+                            .post(RequestBody.create(audio, MediaType.get("audio/wav")))
                             .build();
                     try (Response resp = c.newCall(req).execute()) {
                         JSONObject j = new JSONObject(resp.body().string());
@@ -1118,14 +1148,23 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); });
         }
 
-        private void releaseRecorder() {
-            try { if (recorder != null) recorder.release(); } catch (Exception ignored) {}
-            recorder = null;
-        }
+    }
+
+    /** Остановить запись: поток дописывает размеры WAV и закрывает файл до возврата. */
+    private void stopRecording() {
+        recording = false;
+        AudioRecord rec = recorder;
+        Thread t = recThread;
+        recorder = null;
+        recThread = null;
+        if (rec != null) try { rec.stop(); } catch (Exception ignored) {}
+        if (t != null) try { t.join(2000); } catch (InterruptedException ignored) {}
+        if (rec != null) try { rec.release(); } catch (Exception ignored) {}
     }
 
     @Override
     protected void onDestroy() {
+        stopRecording(); // поток записи держит микрофон
         uiHandler.removeCallbacksAndMessages(null);
         if (stateReceiver != null) unregisterReceiver(stateReceiver);
         super.onDestroy();

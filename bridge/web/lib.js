@@ -43,6 +43,9 @@
     return { steps, consumedPx: steps * stepPx };
   }
 
+  /** D-32: предел записи STT-сервера (localSTTapplication: WAV ≤ 300 с); телефон режет запись тем же пределом. */
+  const VOICE_MAX_SECONDS = 300;
+
   /** P-3: с устройства уходят только id агента и id включённых опций — команду строит мост.
    *  Агент не выбран — null: агент по умолчанию (D-22.4). */
   function buildCreate(agent, checkedOptionIds, cwd) {
@@ -203,7 +206,7 @@
   }
 
   return {
-    filterPaste, scrollSequence, scrollPlan, buildCreate, confirmPrompt, confirmStatusText, replayGate,
+    VOICE_MAX_SECONDS, filterPaste, scrollSequence, scrollPlan, buildCreate, confirmPrompt, confirmStatusText, replayGate,
     requestStore, buildReply, armGuard, boundedSet, errorText, notifyTitle,
   };
 });

@@ -79,15 +79,27 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', refi
 // Альтернативный экран (TUI агента) — способ объявляет адаптер агента в sessions[].scroll
 // (D-10): системный ConPTY не пересылает включение режима мыши, поэтому
 // term.modes.mouseTrackingMode здесь не годится.
-function sendScroll(lines) {
+function currentScroll() {
+  const s = current && sessions.find((x) => x.id === current);
+  return { mode: s && s.scroll === 'wheel' ? 'wheel' : 'pageKeys', scrollStep: s && s.scrollStep };
+}
+
+function sendScroll(steps) {
   if (!current) return;
-  const s = sessions.find((x) => x.id === current);
-  const mode = s && s.scroll === 'wheel' ? 'wheel' : 'pageKeys';
   const col = Math.max(1, Math.round(term.cols / 2));
   const row = Math.max(1, Math.round(term.rows / 2));
-  const data = CB.scrollSequence(mode, lines, col, row);
+  const data = CB.scrollSequence(currentScroll().mode, steps, col, row);
   // 'scroll' — как input, но не переключает "владельца размера" PTY
   if (data) send({ type: 'scroll', id: current, data });
+}
+
+// D-31: чувствительность прокрутки — из нативных настроек телефона; в браузере ПК — 1
+function readSensitivity() {
+  try {
+    const app = window.AndroidApp;
+    if (app && typeof app.scrollSensitivity === 'function') return Number(app.scrollSensitivity());
+  } catch {}
+  return 1;
 }
 
 // ------------------------------------------- выделение текста в терминале
@@ -336,6 +348,7 @@ term.onResize(() => { if (sel.active) clearSel(); });
   let tx = null;
   let selTimer = null;
   let dragSel = false; // тем же пальцем после долгого нажатия тянем конец
+  let sens = 1; // D-31: читается в начале жеста — смена настройки действует со следующего
   const el = term.element;
 
   el.addEventListener('touchstart', (e) => {
@@ -345,6 +358,7 @@ term.onResize(() => { if (sel.active) clearSel(); });
     e.preventDefault();
     ty = e.touches[0].clientY;
     tx = e.touches[0].clientX;
+    sens = readSensitivity();
     if (sel.active) clearSel(); // тап по терминалу снимает выделение
     dragSel = false; // прошлый жест мог оборваться без touchend
     clearTimeout(selTimer);
@@ -381,12 +395,14 @@ term.onResize(() => { if (sel.active) clearSel(); });
     // палец ощутимо поехал — это скролл, а не долгое нажатие
     if (Math.abs(dx) > 12 || Math.abs(dy) > 12) clearTimeout(selTimer);
     if (Math.abs(dx) > Math.abs(dy)) return;
-    const ch = cellSize().height;
-    const lines = Math.trunc(dy / ch);
-    if (lines) {
-      if (term.buffer.active.type === 'alternate') sendScroll(lines);
-      else term.scrollLines(-lines);
-      ty += lines * ch;
+    const alt = term.buffer.active.type === 'alternate';
+    const { mode, scrollStep } = currentScroll();
+    const plan = CB.scrollPlan({ dy, cellHeight: cellSize().height, sensitivity: sens,
+      buffer: alt ? 'alternate' : 'normal', mode, scrollStep, rows: term.rows });
+    if (plan.steps) {
+      if (alt) sendScroll(plan.steps);
+      else term.scrollLines(-plan.steps);
+      ty += plan.consumedPx; // остаток пути копится
     }
     e.preventDefault();
   }, { passive: false });
@@ -800,8 +816,8 @@ $('#msg').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preven
 
 // ------------------------------------------------------------ голосовой ввод
 // Долгое нажатие на кнопку отправки: запись через нативный мост (AndroidSTT),
-// распознавание — whisper на ПК. «Принять» кладёт текст в поле для правки,
-// «Ввод» отправляет его в Claude сразу.
+// распознавание — STT-сервер, куда запись пересылает мост (D-32). «Принять» кладёт
+// текст в поле для правки, «Ввод» отправляет его в Claude сразу.
 
 const voice = {
   el: $('#voice'),
@@ -821,6 +837,11 @@ function voiceAvailable() { return typeof window.AndroidSTT !== 'undefined'; }
 function voiceTick() {
   const s = Math.floor((Date.now() - voice.startedAt) / 1000);
   voice.timer.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  // D-32: предел STT-сервера — запись останавливается, как будто кнопку отпустили
+  if (voice.recording && s >= CB.VOICE_MAX_SECONDS) {
+    voiceRelease();
+    voice.hint.textContent = 'Достигнут предел записи — 5 минут. «Принять» — текст в поле ввода, «Ввод» — сразу в Claude';
+  }
 }
 
 function voiceBegin() {

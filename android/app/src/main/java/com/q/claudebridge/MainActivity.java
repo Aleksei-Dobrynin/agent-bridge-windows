@@ -627,6 +627,31 @@ public class MainActivity extends Activity {
                 "В экономных режимах уведомления приходят только пока есть связь.",
                 C_MUTED, 12));
 
+        // ----------------------------------- чувствительность прокрутки (D-31)
+        TextView ph = themedText("Чувствительность прокрутки", C_TEXT, 16);
+        ph.setTypeface(null, Typeface.BOLD);
+        ph.setPadding(0, dp(16), 0, dp(2));
+        box.addView(ph);
+
+        android.widget.RadioGroup sg = new android.widget.RadioGroup(this);
+        float curSens = ScrollPrefs.sanitize(prefs.getFloat(ScrollPrefs.KEY, 1f));
+        for (int i = 0; i < ScrollPrefs.VALUES.length; i++) {
+            final float v = ScrollPrefs.VALUES[i];
+            android.widget.RadioButton r = new android.widget.RadioButton(this);
+            r.setId(View.generateViewId()); // до addView — см. «Фоновая связь»
+            r.setText(ScrollPrefs.LABELS[i] + " — " + (v == (int) v ? String.valueOf((int) v) : String.valueOf(v)) + "×");
+            r.setTextColor(Color.parseColor(C_TEXT));
+            r.setTextSize(14);
+            r.setButtonTintList(blue);
+            r.setChecked(curSens == v);
+            r.setOnClickListener(x -> prefs.edit().putFloat(ScrollPrefs.KEY, v).apply());
+            sg.addView(r);
+        }
+        box.addView(sg);
+        box.addView(themedText(
+                "Выше — меньше движения пальца на строку текста. Действует со следующего жеста.",
+                C_MUTED, 12));
+
         // ------------------------------------------------------ безопасность
         TextView sh = themedText("Безопасность", C_TEXT, 16);
         sh.setTypeface(null, Typeface.BOLD);
@@ -731,6 +756,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openSettings() {
             runOnUiThread(MainActivity.this::showPcSettings);
+        }
+
+        /** D-31: чувствительность прокрутки пальцем (положение регулятора в настройках). */
+        @JavascriptInterface
+        public double scrollSensitivity() {
+            return ScrollPrefs.sanitize(prefs.getFloat(ScrollPrefs.KEY, 1f));
         }
 
         /** Куда странице подключать WebSocket: локальный прокси-порт шлюза. */

@@ -54,6 +54,32 @@ test('send button and voice result are filtered too (review M-2)', async () => {
   assert.deepStrictEqual(after.slice(-2), ['echo[31m hi', '\r']);
 });
 
+test('finger scroll (D-31): scrollPlan with session scrollStep and AndroidApp sensitivity read per gesture', async () => {
+  const app = await started();
+  app.recv({ ...SESSIONS, sessions: SESSIONS.sessions.map((x) => ({ ...x, scrollStep: 3 })) });
+  const t = app.term.instance;
+  t.buffer.active.type = 'alternate';
+  const el = t.element;
+  const gesture = (dy) => {
+    el.dispatch('touchstart', { touches: [{ clientX: 10, clientY: 100 }] });
+    el.dispatch('touchmove', { touches: [{ clientX: 10, clientY: 100 + dy }] });
+    el.dispatch('touchend', {});
+  };
+  const scrolls = () => app.sent.filter((m) => m.type === 'scroll');
+  // запасная ячейка 17 px; без AndroidApp чувствительность 1 -> шаг колеса = 3 x 17 = 51 px
+  gesture(26);
+  assert.strictEqual(scrolls().length, 0, 'browser: 26 px < 51 px');
+  app.win.AndroidApp = { scrollSensitivity: () => 2 };
+  gesture(26); // 3 x 8.5 = 25.5 px -> одно событие колеса
+  assert.deepStrictEqual(scrolls(), [{ type: 'scroll', id: 's_a', data: ESC + '[<64;40;12M' }]);
+  app.win.AndroidApp.scrollSensitivity = () => 1; // настройку сменили при открытом терминале
+  gesture(26);
+  assert.strictEqual(scrolls().length, 1, 'next gesture uses the new sensitivity');
+  app.win.AndroidApp.scrollSensitivity = () => { throw new Error('bridge gone'); };
+  gesture(26);
+  assert.strictEqual(scrolls().length, 1, 'failing bridge -> sensitivity 1');
+});
+
 test('request bar: buttons from choices, armed after 500 ms, reply (D-4, review I-1)', async () => {
   const app = await started();
   const { byId } = app;

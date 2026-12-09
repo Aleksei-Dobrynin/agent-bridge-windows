@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/hero.jpg" alt="Claude Bridge — coding agents on your PC, controlled from your phone" width="820">
+<img src="assets/hero.jpg" alt="Agent Bridge — coding agents on your PC, controlled from your phone" width="820">
 
-# Claude Bridge for Windows
+# Agent Bridge for Windows
 
 **Mirror coding-agent sessions — [Claude Code](https://claude.com/claude-code), [opencode](https://opencode.ai) or any terminal agent — to your phone and control them from there.**
 No cloud account and no server of your own: on the local network the phone talks to your PC directly, and when you are away — through an encrypted p2p tunnel.
@@ -125,7 +125,7 @@ If `apksigner` shows a different fingerprint, do not install it. An app signed w
 
 1. In a **new** console window (PATH updated): `claude-mobile --qr`.
    - First phone: the console asks for `[y/N]` confirmation.
-   - If a phone is already paired: confirm on it (notification "Claude Bridge: нужно подтверждение" — "confirmation needed"), comparing the 4-digit code with the console.
+   - If a phone is already paired: confirm on it (notification "Agent Bridge: нужно подтверждение" — "confirmation needed"), comparing the 4-digit code with the console.
 2. In the app: **"Добавить компьютер" ("Add computer") → "Сканировать QR-код" ("Scan QR code")**. Pairing is QR-only (no manual code entry).
 3. Done: the phone remembers the PC and connects by itself.
 

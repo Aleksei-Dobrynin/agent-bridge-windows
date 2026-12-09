@@ -1,4 +1,4 @@
-﻿# Функции установщика Claude Bridge (P-4, P-6, P-8). Подключается dot-source'ом из install.ps1,
+﻿# Функции установщика Agent Bridge (P-4, P-6, P-8). Подключается dot-source'ом из install.ps1,
 # uninstall.ps1, firewall.ps1. Чистые функции (без побочных эффектов) проверяет test-install-lib.ps1;
 # побочные эффекты — только у Get-/Set-CbUserPath, Send-CbEnvironmentChanged, Find-Cb*,
 # New-CbStartupShortcut, Invoke-CbFirewall.
@@ -77,7 +77,7 @@ function Get-CbStartupShortcutSpec {
     Arguments        = $task.Argument
     WorkingDirectory = $task.WorkingDirectory
     WindowStyle      = 7
-    Description      = 'Claude Bridge: мост телефон <-> агенты (P-4, D-25)'
+    Description      = 'Agent Bridge: мост телефон <-> агенты (P-4, D-25)'
   }
 }
 

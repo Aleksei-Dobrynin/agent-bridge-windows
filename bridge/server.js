@@ -257,7 +257,7 @@ function revokeDeviceById(id) {
   }
   // D-22.2: оставшиеся устройства узнают об отзыве (агент с токеном владельца мог отозвать телефон)
   broadcast({ type: 'notify', id: '', event: 'info', message: `Устройство отозвано: ${name}`,
-    title: 'Claude Bridge', at: Date.now() });
+    title: 'Agent Bridge', at: Date.now() });
   // Живое iroh-соединение отозванного узла не рвётся само: перезапуск туннеля
   // сбрасывает все p2p-соединения, легитимные устройства переподключатся.
   if (tunnel && inet.enabled) { stopTunnel(); startTunnel(); }
@@ -910,7 +910,7 @@ function httpHandler(req, res) {
       broadcast({
         type: 'notify', id: '', event: 'info',
         message: `${replaced ? 'Устройство сопряжено заново' : 'Сопряжено новое устройство'}: ${safeName}`,
-        title: 'Claude Bridge', at: Date.now(),
+        title: 'Agent Bridge', at: Date.now(),
       });
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
@@ -1638,7 +1638,7 @@ function onListening() {
   restoreSessions();
 
   console.log('');
-  console.log('  Claude Bridge запущен (HTTPS/WSS, ' +
+  console.log('  Agent Bridge запущен (HTTPS/WSS, ' +
     FIXED_HOSTS.map((h) => h + ':' + CONFIG.port).join(' и ') + '; ' + lanNote + ')');
   console.log(`  Доверенных устройств: ${pairings.devices.length}` +
     (pairings.devices.length ? ' — подключатся сами' : ''));

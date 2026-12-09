@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Удаление установки Claude Bridge (обратное install.ps1).
+  Удаление установки Agent Bridge (обратное install.ps1).
 .DESCRIPTION
   Задача Планировщика и ярлык автозагрузки (D-25 п. 4), работающий мост, хук моста в settings.json
   (с резервной копией), шим и каталог в PATH; -Firewall — правила брандмауэра (UAC); -RemoveData —

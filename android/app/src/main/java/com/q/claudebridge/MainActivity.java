@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
         icon.setTextSize(52);
         icon.setGravity(Gravity.CENTER);
         box.addView(icon);
-        TextView t = themedText("Claude Bridge защищён", C_TEXT, 18);
+        TextView t = themedText("Agent Bridge защищён", C_TEXT, 18);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(12), 0, dp(20));
         box.addView(t);
@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 28) {
             android.hardware.biometrics.BiometricPrompt.Builder bb =
                     new android.hardware.biometrics.BiometricPrompt.Builder(this)
-                            .setTitle("Claude Bridge")
+                            .setTitle("Agent Bridge")
                             .setSubtitle("Подтвердите, что это вы");
             if (Build.VERSION.SDK_INT >= 30) {
                 bb.setAllowedAuthenticators(
@@ -215,7 +215,7 @@ public class MainActivity extends Activity {
             android.app.KeyguardManager km =
                     (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
             Intent i = km == null ? null
-                    : km.createConfirmDeviceCredentialIntent("Claude Bridge", "Подтвердите, что это вы");
+                    : km.createConfirmDeviceCredentialIntent("Agent Bridge", "Подтвердите, что это вы");
             if (i != null) startActivityForResult(i, 42);
             else unlockNow(); // блокировка экрана не настроена — не запираем насмерть
         }
@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
         box.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("Сопряжение с Claude Bridge");
+        title.setText("Сопряжение с Agent Bridge");
         title.setTextColor(Color.WHITE);
         title.setTextSize(22);
         title.setTypeface(null, Typeface.BOLD);

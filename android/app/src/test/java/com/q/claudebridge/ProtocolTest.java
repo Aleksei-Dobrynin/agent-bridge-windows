@@ -138,7 +138,7 @@ public class ProtocolTest {
     @Test
     public void pairingQrRejectsForeignOrUnpinned() throws Exception {
         // P-7/H-2: без отпечатка или не наш QR — «не тот QR»
-        String notOurs = "Это не QR-код Claude Bridge";
+        String notOurs = "Это не QR-код Agent Bridge";
         assertEquals(notOurs, qrError("hello"));
         assertEquals(notOurs, qrError(null));
         assertEquals(notOurs, qrError(new JSONObject().put("cb", 2).put("host", "h").put("code", "c").put("fp", FP).toString()));

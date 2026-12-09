@@ -133,7 +133,7 @@ final class Protocol {
      * Ошибка — IllegalArgumentException с текстом для пользователя.
      */
     static PairingQr parsePairingQr(String raw) {
-        final String notOurs = "Это не QR-код Claude Bridge";
+        final String notOurs = "Это не QR-код Agent Bridge";
         JSONObject j;
         try {
             j = new JSONObject(raw);

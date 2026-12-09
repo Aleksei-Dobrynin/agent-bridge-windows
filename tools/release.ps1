@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Сборка релиза Claude Bridge (P-8) в dist\.
+  Сборка релиза Agent Bridge (P-8) в dist\.
 .DESCRIPTION
   claude-tunnel.exe (x86_64-pc-windows-msvc), libclaudetunnel.so (aarch64-linux-android, нужен
   Android NDK), release-APK, подписанный ключом команды; SHA256SUMS.txt и RELEASE_NOTES.md с
@@ -139,7 +139,7 @@ $sums = @(foreach ($a in $artifacts) {
 $commit = ([string](& git -C $Root rev-parse --short HEAD)).Trim()
 $rustc = ([string](& (Join-Path (Split-Path -Parent $Cargo) 'rustc.exe') -V)).Trim()
 $ndkNote = if ($androidTunnelBuilt) { "; Android NDK $NdkVersion" } else { '' }
-$notes = @("# Claude Bridge — релиз $commit", '',
+$notes = @("# Agent Bridge — релиз $commit", '',
   "Собрано $(Get-Date -Format 'yyyy-MM-dd') из коммита ``$commit``; $rustc$ndkNote.", '',
   '| Файл | SHA-256 |', '|---|---|')
 foreach ($s in $sums) { $parts = $s -split '  ', 2; $notes += "| ``$($parts[1])`` | ``$($parts[0])`` |" }

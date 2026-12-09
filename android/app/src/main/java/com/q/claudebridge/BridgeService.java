@@ -853,7 +853,7 @@ public class BridgeService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CH_STATUS)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Claude Bridge")
+                .setContentTitle("Agent Bridge")
                 .setContentText(text)
                 .setContentIntent(pi)
                 .setOngoing(true)
@@ -1040,7 +1040,7 @@ public class BridgeService extends Service {
         boolean biolock = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("biolock", false);
         Notification.Builder b = new Notification.Builder(this, CH_EVENTS)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setContentTitle("Claude Bridge: нужно подтверждение")
+                .setContentTitle("Agent Bridge: нужно подтверждение")
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(openIntent(nid, "", false))

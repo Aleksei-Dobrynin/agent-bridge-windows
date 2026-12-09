@@ -1,4 +1,4 @@
-//! claude-tunnel: TCP-over-iroh sidecar for the Claude Bridge.
+//! claude-tunnel: TCP-over-iroh sidecar for the Agent Bridge.
 //!
 //! Two subcommands:
 //!   listen  -- PC side: accepts iroh connections, forwards each bi-stream to a local TCP target.

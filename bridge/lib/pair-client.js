@@ -16,7 +16,7 @@ const TOKEN_RE = /^[0-9a-f]{48}$/;
 function parseTicket(text) {
   let t;
   try { t = JSON.parse(text); } catch { throw new Error('QR не содержит JSON сопряжения'); }
-  if (!t || typeof t !== 'object' || t.cb !== 1) throw new Error('QR не от Claude Bridge');
+  if (!t || typeof t !== 'object' || t.cb !== 1) throw new Error('QR не от Agent Bridge');
   if (typeof t.host !== 'string' || !HOST_RE.test(t.host)) throw new Error('неверный адрес в QR');
   if (!Number.isInteger(t.port) || t.port < 1 || t.port > 65533) throw new Error('неверный порт в QR');
   if (typeof t.code !== 'string' || !CODE_RE.test(t.code)) throw new Error('неверный код в QR');

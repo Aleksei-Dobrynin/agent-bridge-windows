@@ -422,7 +422,7 @@ ws.on('message', (rawMsg) => {
       const qrcode = require(path.join(__dirname, 'node_modules', 'qrcode-terminal'));
       const ticket = JSON.stringify({ cb: 1, host: m.host, port: m.port, code: m.code, fp: m.fp });
       const out = pairQrOut || qrOutPath(); // путь уже проверен до подтверждения (D-29)
-      console.log('\nСопряжение нового устройства с Claude Bridge');
+      console.log('\nСопряжение нового устройства с Agent Bridge');
       console.log(`Адрес моста: ${m.host}:${m.port}`);
       if (m.internet) console.log(`Доступ через интернет: ${fmtInet(m.internet)}`);
       // P-7: сопряжение только по QR — код для ручного ввода не печатаем

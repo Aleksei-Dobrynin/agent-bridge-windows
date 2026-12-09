@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Установка Claude Bridge на личный Windows-ПК (P-4, P-6, P-8).
+  Установка Agent Bridge на личный Windows-ПК (P-4, P-6, P-8).
 .DESCRIPTION
   Проверка Node.js / Claude Code / opencode, npm ci в bridge\, каталог данных и config.json,
   шим claude-mobile в PATH пользователя, хук Claude Code в settings.json пользователя (с резервной
@@ -60,7 +60,7 @@ try {
       "-StartupDir <временный каталог>), нестандартный -SettingsPath, -SkipNpm и без -Firewall; или -DryRun. " +
       "Не выполнено: $($violations -join ', ')")
   }
-  Write-Output "Claude Bridge: установка из $RepoRoot"
+  Write-Output "Agent Bridge: установка из $RepoRoot"
 
   # 1. Проверки
   $node = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -176,7 +176,7 @@ try {
         $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
         try {
           Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal `
-            -Settings (New-CbTaskSettings) -Description 'Claude Bridge: мост телефон <-> агенты (P-4)' -Force | Out-Null
+            -Settings (New-CbTaskSettings) -Description 'Agent Bridge: мост телефон <-> агенты (P-4)' -Force | Out-Null
           $Autostart = 'task'
         } catch {
           Write-Warning "Задачу Планировщика не удалось зарегистрировать: $($_.Exception.Message). Запасной вариант — ярлык в папке автозагрузки (D-25 п. 4)"
@@ -246,7 +246,7 @@ try {
   Write-Output ''
   Write-Output 'Готово. Дальше:'
   Write-Output '  1. Откройте НОВОЕ окно консоли (PATH обновлён) и выполните: claude-mobile --qr'
-  Write-Output '  2. Отсканируйте QR в приложении Claude Bridge на телефоне.'
+  Write-Output '  2. Отсканируйте QR в приложении Agent Bridge на телефоне.'
   Write-Output '  Сессия с зеркалом на телефон: claude-mobile (агент по умолчанию) или claude-mobile --agent opencode'
   Write-Output "  Конфиг: $Config"
 } catch {

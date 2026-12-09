@@ -28,6 +28,21 @@
     return out;
   }
 
+  /** D-31: сколько шагов прокрутки даёт сдвиг пальца dy (px). Палец проходит cellHeight/sensitivity px —
+   *  текст сдвигается на строку; шаг — 1 строка в обычном буфере, scrollStep строк колесом TUI,
+   *  экран (rows) клавишами PageUp/PageDown. consumedPx — израсходованная часть dy (остаток копится). */
+  function scrollPlan({ dy, cellHeight, sensitivity, buffer, mode, scrollStep, rows }) {
+    const pos = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);
+    const pxPerLine = pos(cellHeight, 17) / pos(sensitivity, 1);
+    let lines = 1;
+    if (buffer === 'alternate') {
+      lines = mode === 'wheel' ? Math.max(1, Math.trunc(pos(scrollStep, 1))) : Math.max(1, Math.trunc(pos(rows, 1)));
+    }
+    const stepPx = pxPerLine * lines;
+    const steps = Math.trunc((Number(dy) || 0) / stepPx) || 0; // || 0: без -0
+    return { steps, consumedPx: steps * stepPx };
+  }
+
   /** P-3: с устройства уходят только id агента и id включённых опций — команду строит мост.
    *  Агент не выбран — null: агент по умолчанию (D-22.4). */
   function buildCreate(agent, checkedOptionIds, cwd) {
@@ -188,7 +203,7 @@
   }
 
   return {
-    filterPaste, scrollSequence, buildCreate, confirmPrompt, confirmStatusText, replayGate,
+    filterPaste, scrollSequence, scrollPlan, buildCreate, confirmPrompt, confirmStatusText, replayGate,
     requestStore, buildReply, armGuard, boundedSet, errorText, notifyTitle,
   };
 });

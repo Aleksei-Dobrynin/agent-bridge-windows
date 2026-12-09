@@ -24,6 +24,39 @@ test('scrollSequence: SGR wheel or PageUp/PageDown, at most 10 steps', () => {
   assert.strictEqual(CB.scrollSequence('wheel', 0, 1, 1), '');
 });
 
+test('scrollPlan (D-31): normal buffer — a line per cellHeight/sensitivity px, sign follows the finger', () => {
+  const base = { cellHeight: 20, sensitivity: 1, buffer: 'normal', mode: 'wheel', scrollStep: 3, rows: 30 };
+  assert.deepStrictEqual(CB.scrollPlan({ ...base, dy: 45 }), { steps: 2, consumedPx: 40 });
+  assert.deepStrictEqual(CB.scrollPlan({ ...base, dy: -45 }), { steps: -2, consumedPx: -40 });
+  assert.strictEqual(CB.scrollPlan({ ...base, dy: 45, sensitivity: 2 }).steps, 4);
+  assert.strictEqual(CB.scrollPlan({ ...base, dy: 45, sensitivity: 0.5 }).steps, 1);
+});
+
+test('scrollPlan (D-31): alternate screen — wheel every scrollStep lines, page keys every screen', () => {
+  const alt = { cellHeight: 20, sensitivity: 1, buffer: 'alternate', mode: 'wheel', scrollStep: 3, rows: 30 };
+  assert.deepStrictEqual(CB.scrollPlan({ ...alt, dy: 59 }), { steps: 0, consumedPx: 0 });
+  assert.deepStrictEqual(CB.scrollPlan({ ...alt, dy: 60 }), { steps: 1, consumedPx: 60 });
+  assert.strictEqual(CB.scrollPlan({ ...alt, mode: 'pageKeys', dy: 599 }).steps, 0);
+  assert.deepStrictEqual(CB.scrollPlan({ ...alt, mode: 'pageKeys', dy: 600 }), { steps: 1, consumedPx: 600 });
+});
+
+test('scrollPlan (D-31): remainder is kept by the caller across a direction change', () => {
+  const base = { cellHeight: 20, sensitivity: 1, buffer: 'normal', mode: 'wheel', scrollStep: 1, rows: 30 };
+  assert.deepStrictEqual(CB.scrollPlan({ ...base, dy: 12 }), { steps: 0, consumedPx: 0 });
+  // палец вернулся на 36 px: от исходной точки -24 px — одна строка вверх, 4 px остаются
+  assert.deepStrictEqual(CB.scrollPlan({ ...base, dy: 12 - 36 }), { steps: -1, consumedPx: -20 });
+});
+
+test('scrollPlan (D-31): invalid inputs fall back to safe defaults', () => {
+  const base = { dy: 45, cellHeight: 20, buffer: 'normal', mode: 'wheel', scrollStep: 1, rows: 30 };
+  for (const sensitivity of [0, -1, NaN, undefined, 'x']) {
+    assert.strictEqual(CB.scrollPlan({ ...base, sensitivity }).steps, 2, String(sensitivity));
+  }
+  assert.strictEqual(CB.scrollPlan({ ...base, buffer: 'alternate', scrollStep: 0, sensitivity: 1 }).steps, 2);
+  assert.strictEqual(CB.scrollPlan({ ...base, sensitivity: 1, cellHeight: 0, dy: 34 }).steps, 2, 'cellHeight -> 17');
+  assert.strictEqual(CB.scrollPlan({ ...base, buffer: 'alternate', mode: 'pageKeys', rows: 0, sensitivity: 1 }).steps, 2);
+});
+
 test('buildCreate: only agent id and ids of enabled options (P-3)', () => {
   assert.deepStrictEqual(CB.buildCreate('claude', ['resume', '', 5], 'C:\\w'),
     { type: 'create', agent: 'claude', options: { resume: true }, cwd: 'C:\\w' });

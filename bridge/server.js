@@ -26,6 +26,7 @@ const generic = require('./agents/generic');
 const { findOnPath } = require('./lib/which');
 const SE = require('./lib/session-events');
 const { Confirmations, confirmView } = require('./lib/confirmations');
+const { readSttConfig, createSttClient, STT_ERRORS } = require('./lib/stt-client');
 
 const TEST_MODE = !!process.env.CLAUDE_BRIDGE_TEST; // тесты: без mDNS, QR и файлового лога
 const DATA = ensureDataDirs();
@@ -43,6 +44,11 @@ const CONFIG = JSON.parse(fs.readFileSync(DATA.config, 'utf8'));
 if (CONFIG.claudeCommand !== undefined || CONFIG.claudeArgs !== undefined) {
   console.error('  Конфиг: claudeCommand/claudeArgs больше не используются — задайте агентов в agents ' +
     '(см. config.example.json); ключи проигнорированы');
+}
+// D-32: распознавание — на STT-сервере (sttUrl), локального python-воркера больше нет
+if (['sttPython', 'sttPythonArgs', 'sttModel', 'sttPrompt'].some((k) => CONFIG[k] !== undefined)) {
+  console.error('  Конфиг: sttPython/sttPythonArgs/sttModel/sttPrompt больше не используются — ' +
+    'голосовой ввод идёт через STT-сервер sttUrl (см. config.example.json); ключи проигнорированы');
 }
 // Переопределение порта моста — CLAUDE_BRIDGE_LISTEN_PORT. CLAUDE_BRIDGE_PORT мост
 // НЕ читает: это имя экспортируется агенту для хука (M-11).
@@ -640,66 +646,24 @@ function sessionsMsg() {
 }
 
 // ---------------------------------------------------------------- stt
-// Постоянный python-воркер с faster-whisper: модель грузится один раз.
+// D-32: запись телефона (WAV) пересылается на STT-сервер localSTTapplication (sttUrl).
 
-let sttProc = null;
-let sttQueue = [];
+const STT = readSttConfig(CONFIG, (m) => console.error(m));
+const sttClient = createSttClient(STT);
 
-function failStt(proc, reason) {
-  if (sttProc !== proc) return; // уже обработано ('error' и 'exit' могут прийти оба)
-  sttProc = null;
-  for (const j of sttQueue) j.reject(new Error(reason));
-  sttQueue = [];
-}
-
-// Python на Windows — через лаунчер `py` с выбором версии (`-3.11`), см. config.example.json.
-const STT_PYTHON = (typeof CONFIG.sttPython === 'string' && CONFIG.sttPython) || 'py';
-const STT_PYTHON_ARGS = Array.isArray(CONFIG.sttPythonArgs) &&
-  CONFIG.sttPythonArgs.every((a) => typeof a === 'string') ? CONFIG.sttPythonArgs : [];
-
-function ensureStt() {
-  if (sttProc) return;
-  const proc = spawn(STT_PYTHON, [...STT_PYTHON_ARGS, path.join(__dirname, 'stt.py')], {
-    env: {
-      ...process.env,
-      STT_MODEL: CONFIG.sttModel || 'large-v3',
-      ...(CONFIG.sttPrompt ? { STT_PROMPT: CONFIG.sttPrompt } : {}),
-    },
-    stdio: ['pipe', 'pipe', 'pipe'],
-    windowsHide: true,
-  });
-  sttProc = proc;
-  // I-1: без обработчика 'error' отсутствующий python (ENOENT) ронял весь мост
-  proc.on('error', (e) => {
-    console.error('[stt] не удалось запустить воркер (' + STT_PYTHON + '):', e.message);
-    failStt(proc, 'STT-воркер не запустился');
-  });
-  proc.stdin.on('error', () => { /* воркер не запустился/умер — ответят 'error'/'exit' */ });
-  let acc = '';
-  proc.stdout.on('data', (d) => {
-    acc += d.toString('utf8');
-    let i;
-    while ((i = acc.indexOf('\n')) >= 0) {
-      const line = acc.slice(0, i);
-      acc = acc.slice(i + 1);
-      if (!line.trim()) continue;
-      let m;
-      try { m = JSON.parse(line); } catch { continue; }
-      if (m.ready) { console.log('  STT-модель загружена'); continue; }
-      const job = sttQueue.shift();
-      if (job) (m.error ? job.reject(new Error(m.error)) : job.resolve(m.text || ''));
-    }
-  });
-  proc.stderr.on('data', (d) => process.stderr.write('[stt] ' + d));
-  proc.on('exit', () => failStt(proc, 'STT-воркер завершился'));
-}
-
-function transcribe(file) {
-  ensureStt();
-  return new Promise((resolve, reject) => {
-    sttQueue.push({ resolve, reject });
-    sttProc.stdin.write(JSON.stringify({ file, language: CONFIG.sttLanguage || 'ru' }) + '\n');
-  });
+/** Первые 12 байт файла — RIFF????WAVE. */
+function isWavFile(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const h = Buffer.alloc(12);
+    return fs.readSync(fd, h, 0, 12, 0) === 12 &&
+      h.toString('latin1', 0, 4) === 'RIFF' && h.toString('latin1', 8, 12) === 'WAVE';
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) try { fs.closeSync(fd); } catch {}
+  }
 }
 
 // ---------------------------------------------------------------- internet (p2p iroh)
@@ -957,51 +921,52 @@ function httpHandler(req, res) {
     return;
   }
 
-  // Распознавание надиктованного аудио (телефон шлёт m4a, отвечаем текстом)
+  // Распознавание надиктованного аудио (D-32: телефон шлёт WAV, мост пересылает на STT-сервер)
   if (req.method === 'POST' && url.pathname === '/stt') {
     if (!principal(req)) { res.writeHead(401); res.end(); return; }
-    // Ограничение очереди: один воркер обрабатывает записи по одной — не даём
-    // авторизованному клиенту забить память/очередь потоком загрузок.
-    if (sttQueue.length >= (CONFIG.sttMaxQueue || 4)) {
-      res.writeHead(503, { 'Content-Type': 'application/json' });
-      res.end('{"error":"очередь распознавания переполнена, повторите позже"}');
+    const reply = (status, obj) => {
+      try { res.writeHead(status, { 'Content-Type': 'application/json' }); } catch {}
+      res.end(JSON.stringify(obj));
+    };
+    // Ограничение очереди: сервер распознаёт записи по одной — не даём авторизованному
+    // клиенту забить диск/очередь потоком загрузок.
+    if (sttClient.queued() >= STT.maxQueue) {
+      reply(503, { error: 'очередь распознавания переполнена, повторите позже' });
       return;
     }
-    const tmp = path.join(os.tmpdir(), 'cb-stt-' + crypto.randomBytes(6).toString('hex') + '.m4a');
+    const tmp = path.join(os.tmpdir(), 'cb-stt-' + crypto.randomBytes(6).toString('hex') + '.wav');
     // %TEMP% — в профиле пользователя, закрыт ACL от других учётных записей (D-8)
     const out = fs.createWriteStream(tmp);
     const cleanup = () => { try { fs.unlinkSync(tmp); } catch {} };
     let size = 0;
     let overflow = false;
-    // Пишем загрузку сразу на диск, а не в память: 20 МБ × N параллельных
-    // запросов в RAM — вектор исчерпания памяти.
+    // Пишем загрузку сразу на диск, а не в память: N параллельных записей в RAM — вектор
+    // исчерпания памяти.
     req.on('data', (c) => {
       size += c.length;
-      if (size > 20e6 && !overflow) {
+      if (size > STT.maxBytes && !overflow) {
         overflow = true;
-        try { res.writeHead(413); res.end(); } catch {}
+        reply(413, { error: STT_ERRORS.tooLong.text });
         req.destroy(); out.destroy(); cleanup();
       }
     });
-    // обрыв загрузки клиентом: transcribe не запустится ('finish' не наступит),
-    // поэтому временный файл надо удалить здесь, иначе он утечёт на диск
+    // обрыв загрузки клиентом: 'finish' не наступит — временный файл удалить здесь
     req.on('error', () => { try { out.destroy(); } catch {} cleanup(); });
-    out.on('error', () => { cleanup(); try { res.writeHead(500); res.end(); } catch {} });
+    out.on('error', () => { cleanup(); reply(500, { error: STT_ERRORS.failed.text }); });
     req.pipe(out);
     out.on('finish', async () => {
       if (overflow) return; // ответ уже отправлен, файл удалён
       try {
-        const text = await Promise.race([
-          transcribe(tmp),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('таймаут распознавания')), 180000)),
-        ]);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ text }));
+        if (!isWavFile(tmp)) {
+          reply(415, { error: 'нужна запись WAV — обновите приложение на телефоне' });
+          return;
+        }
+        reply(200, { text: await sttClient.transcribe(tmp) });
       } catch (e) {
-        // деталь — только в лог ПК; клиенту общий текст (без внутренних путей)
-        console.error('[stt] ошибка распознавания:', e.message);
-        try { res.writeHead(500, { 'Content-Type': 'application/json' }); } catch {}
-        res.end(JSON.stringify({ error: 'не удалось распознать запись' }));
+        // деталь — только в лог ПК; клиенту общий текст (без внутренних адресов и путей)
+        const kind = STT_ERRORS[e && e.code] || STT_ERRORS.failed;
+        console.error('[stt] ' + ((e && e.code) || 'failed') + ': ' + (e && e.message));
+        reply(kind.status, { error: kind.text });
       } finally {
         cleanup();
       }

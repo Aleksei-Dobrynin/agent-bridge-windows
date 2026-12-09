@@ -49,11 +49,15 @@ function listenAddrs(p) {
   return String(r.stdout || '').split(/\s+/).filter(Boolean).sort();
 }
 
-test('config.example.json is Windows-flavoured (host auto, py launcher)', () => {
+test('config.example.json: host auto, STT server defaults, no python worker keys (D-32)', () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(home, 'config.json'), 'utf8'));
   assert.strictEqual(cfg.host, 'auto');
-  assert.strictEqual(cfg.sttPython, 'py');
-  assert.deepStrictEqual(cfg.sttPythonArgs, ['-3.11']);
+  assert.strictEqual(cfg.sttUrl, 'http://127.0.0.1:5001/api/v1/commands/transcribe');
+  assert.strictEqual(cfg.sttLanguage, 'ru');
+  assert.strictEqual(cfg.sttTimeoutMs, 170000);
+  assert.strictEqual(cfg.sttMaxBytes, 10485760);
+  assert.strictEqual(cfg.sttMaxQueue, 4);
+  for (const k of ['sttPython', 'sttPythonArgs', 'sttModel', 'sttPrompt']) assert.ok(!(k in cfg), k);
 });
 
 test('host "auto": listens on the (injected) LAN address + loopback, never on 0.0.0.0 (P-7)', async (t) => {

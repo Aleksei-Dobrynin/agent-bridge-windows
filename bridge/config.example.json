@@ -11,8 +11,9 @@
   "env": {},
   "scrollbackBytes": 1048576,
   "mdnsName": "claude-bridge",
-  "sttPython": "py",
-  "sttPythonArgs": ["-3.11"],
-  "sttModel": "large-v3",
-  "sttLanguage": "ru"
+  "sttUrl": "http://127.0.0.1:5001/api/v1/commands/transcribe",
+  "sttLanguage": "ru",
+  "sttTimeoutMs": 170000,
+  "sttMaxBytes": 10485760,
+  "sttMaxQueue": 4
 }

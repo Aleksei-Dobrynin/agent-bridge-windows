@@ -80,6 +80,20 @@ test('finger scroll (D-31): scrollPlan with session scrollStep and AndroidApp se
   assert.strictEqual(scrolls().length, 1, 'failing bridge -> sensitivity 1');
 });
 
+test('finger scroll (D-31, final review): slow drag at high sensitivity scrolls, never turns into a long-press selection', async () => {
+  const app = await started();
+  app.win.AndroidApp = { scrollSensitivity: () => 2 };
+  const t = app.term.instance;
+  const el = t.element;
+  el.dispatch('touchstart', { touches: [{ clientX: 10, clientY: 100 }] });
+  // ~3 px за событие: шаг 8.5 px, якорь сдвигается после каждой строки — |dy| от якоря всегда < 12
+  for (let y = 103; y <= 160; y += 3) el.dispatch('touchmove', { touches: [{ clientX: 10, clientY: y }] });
+  await sleep(600); // дольше долгого нажатия (500 мс)
+  el.dispatch('touchmove', { touches: [{ clientX: 10, clientY: 163 }] });
+  el.dispatch('touchend', {});
+  assert.strictEqual(app.run('sel.active'), false, 'no selection after a slow scroll');
+});
+
 test('voice (D-32): recording stops itself at the 300 s server limit', async () => {
   const app = await started();
   let stopped = 0;

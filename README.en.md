@@ -204,15 +204,17 @@ Bridge log: `%LOCALAPPDATA%\ClaudeBridge\logs\bridge.log`.
 ### Voice input
 
 Recognized by the `localSTTapplication` STT server (route `POST /api/v1/commands/transcribe`, `commands` profile).
-The phone records 16 kHz WAV and sends it to the bridge, the bridge forwards it to `sttUrl`: the server (no
-authentication) stays behind the PC and is not exposed to the network; voice works through the tunnel too.
+The phone records 16 kHz WAV and sends it to the bridge, the bridge forwards it to `sttUrl`: the phone never
+talks to the server; voice works through the tunnel too.
 Recordings are limited to 5 minutes.
 
 ```powershell
 curl.exe -f http://localhost:5001/api/v1/commands/ready   # server is ready
 ```
 
-Server on another machine — put its address into `sttUrl` and restart the bridge.
+Server on another machine — put its address into `sttUrl` and restart the bridge. Note: the server has no
+authentication and the recording travels over the LAN as plain HTTP — keep such a server on a trusted network only.
+By default (`127.0.0.1`) the server is not exposed to the network.
 
 ### Internet access (p2p)
 

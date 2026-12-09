@@ -47,6 +47,15 @@ test('scrollPlan (D-31): remainder is kept by the caller across a direction chan
   assert.deepStrictEqual(CB.scrollPlan({ ...base, dy: 12 - 36 }), { steps: -1, consumedPx: -20 });
 });
 
+test('scrollPlan (D-31, final review): at most 10 steps per message, the rest stays for the next move', () => {
+  const alt = { cellHeight: 20, sensitivity: 2, buffer: 'alternate', mode: 'wheel', scrollStep: 1, rows: 30 };
+  // 10 px на строку: 150 px = 15 шагов, уходит 10, остаток 50 px пальца не теряется
+  assert.deepStrictEqual(CB.scrollPlan({ ...alt, dy: 150 }), { steps: 10, consumedPx: 100 });
+  assert.deepStrictEqual(CB.scrollPlan({ ...alt, dy: -150 }), { steps: -10, consumedPx: -100 });
+  // обычный буфер листает xterm локально — без ограничения
+  assert.strictEqual(CB.scrollPlan({ ...alt, buffer: 'normal', dy: 150 }).steps, 15);
+});
+
 test('scrollPlan (D-31): invalid inputs fall back to safe defaults', () => {
   const base = { dy: 45, cellHeight: 20, buffer: 'normal', mode: 'wheel', scrollStep: 1, rows: 30 };
   for (const sensitivity of [0, -1, NaN, undefined, 'x']) {

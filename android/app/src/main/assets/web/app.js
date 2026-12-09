@@ -346,6 +346,7 @@ term.onResize(() => { if (sel.active) clearSel(); });
 (() => {
   let ty = null;
   let tx = null;
+  let sy = null; // точка касания: порог «палец поехал» — от неё, а не от сдвигаемого якоря ty
   let selTimer = null;
   let dragSel = false; // тем же пальцем после долгого нажатия тянем конец
   let sens = 1; // D-31: читается в начале жеста — смена настройки действует со следующего
@@ -358,6 +359,7 @@ term.onResize(() => { if (sel.active) clearSel(); });
     e.preventDefault();
     ty = e.touches[0].clientY;
     tx = e.touches[0].clientX;
+    sy = ty;
     sens = readSensitivity();
     if (sel.active) clearSel(); // тап по терминалу снимает выделение
     dragSel = false; // прошлый жест мог оборваться без touchend
@@ -393,7 +395,9 @@ term.onResize(() => { if (sel.active) clearSel(); });
       return;
     }
     // палец ощутимо поехал — это скролл, а не долгое нажатие
-    if (Math.abs(dx) > 12 || Math.abs(dy) > 12) clearTimeout(selTimer);
+    // ty сдвигается после каждой строки (D-31: при высокой чувствительности строка < 12 px) —
+    // поэтому вертикальный порог считается от точки касания
+    if (Math.abs(dx) > 12 || Math.abs(cy - sy) > 12) clearTimeout(selTimer);
     if (Math.abs(dx) > Math.abs(dy)) return;
     const alt = term.buffer.active.type === 'alternate';
     const { mode, scrollStep } = currentScroll();

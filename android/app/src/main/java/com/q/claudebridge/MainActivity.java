@@ -1068,12 +1068,29 @@ public class MainActivity extends Activity {
                     rec.release();
                     return false;
                 }
-                sttFile = new File(getCacheDir(), "stt.wav");
-                WavWriter w = new WavWriter(sttFile, rate, 1);
+                File f = new File(getCacheDir(), "stt.wav");
+                WavWriter w;
+                try {
+                    w = new WavWriter(f, rate, 1);
+                } catch (Exception e) {
+                    rec.release();
+                    return false;
+                }
+                // микрофон занят (звонок, другое приложение): startRecording не бросает, а запись
+                // не идёт — сказать сразу, а не после пустой диктовки (финальное ревью)
+                try {
+                    rec.startRecording();
+                } catch (Exception ignored) { }
+                if (rec.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                    try { w.close(); } catch (Exception ignored) { }
+                    f.delete();
+                    rec.release();
+                    return false;
+                }
+                sttFile = f;
                 long max = (long) STT_MAX_SECONDS * rate * 2;
                 recorder = rec;
                 recording = true;
-                rec.startRecording();
                 recThread = new Thread(() -> {
                     byte[] buf = new byte[size];
                     try {
@@ -1086,6 +1103,8 @@ public class MainActivity extends Activity {
                     } catch (Exception ignored) {
                     } finally {
                         try { w.close(); } catch (Exception ignored) {}
+                        // предел 300 с: отпустить микрофон, даже если таймер страницы заморожен
+                        try { rec.stop(); } catch (Exception ignored) {}
                     }
                 }, "stt-rec");
                 recThread.start();

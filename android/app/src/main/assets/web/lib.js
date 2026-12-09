@@ -18,8 +18,10 @@
 
   /** D-10: прокрутка альтернативного экрана способом, который объявил адаптер агента:
    *  'wheel' — события колеса мыши SGR в центр экрана, иначе PageUp/PageDown. */
+  const MAX_SCROLL_STEPS = 10; // шагов TUI в одном сообщении scroll
+
   function scrollSequence(mode, lines, col, row) {
-    const n = Math.min(Math.abs(Math.trunc(lines)), 10);
+    const n = Math.min(Math.abs(Math.trunc(lines)), MAX_SCROLL_STEPS);
     let out = '';
     for (let i = 0; i < n; i++) {
       if (mode === 'wheel') out += `\x1b[<${lines > 0 ? 64 : 65};${col};${row}M`;
@@ -39,7 +41,9 @@
       lines = mode === 'wheel' ? Math.max(1, Math.trunc(pos(scrollStep, 1))) : Math.max(1, Math.trunc(pos(rows, 1)));
     }
     const stepPx = pxPerLine * lines;
-    const steps = Math.trunc((Number(dy) || 0) / stepPx) || 0; // || 0: без -0
+    let steps = Math.trunc((Number(dy) || 0) / stepPx) || 0; // || 0: без -0
+    // в TUI уходит не больше MAX_SCROLL_STEPS — остаток пальца остаётся на следующее движение
+    if (buffer === 'alternate') steps = Math.max(-MAX_SCROLL_STEPS, Math.min(MAX_SCROLL_STEPS, steps));
     return { steps, consumedPx: steps * stepPx };
   }
 

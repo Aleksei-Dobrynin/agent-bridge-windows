@@ -22,6 +22,9 @@ test('declaration: options, wheel scroll, hook events, exe via shim', () => {
   const a = mk();
   assert.deepStrictEqual(a.options.map((o) => o.id), ['resume', 'skipPermissions']);
   assert.strictEqual(a.scroll, 'wheel');
+  // D-31: полноэкранный Claude Code по умолчанию листает 1 строку за событие колеса
+  assert.strictEqual(a.scrollStep, 1);
+  assert.strictEqual(mk({ scrollStep: 3 }).scrollStep, 3);
   assert.strictEqual(a.events, 'hook');
   assert.strictEqual(a.available(), true);
   assert.strictEqual(claude.create('claude', {}, { findExe: () => 'C:\\x\\claude.exe' }).command, 'C:\\x\\claude.exe');

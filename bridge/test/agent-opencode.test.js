@@ -49,6 +49,7 @@ test('declaration: askShell option, wheel scroll, sse events', async () => {
   const { a } = await setup();
   assert.deepStrictEqual(a.options, [{ id: 'askShell', label: 'Спрашивать разрешение на команды', type: 'bool' }]);
   assert.strictEqual(a.scroll, 'wheel');
+  assert.strictEqual(a.scrollStep, 3); // D-31: не замерено вживую, переопределяется agents.opencode.scrollStep
   assert.strictEqual(a.events, 'sse');
   assert.strictEqual(a.available(), true);
   assert.strictEqual(a.isResumeLike({ options: {}, rawArgs: [] }), false);

@@ -2,6 +2,7 @@
 // D-3, D-15 п. 5: универсальный адаптер «только зеркало» для любого TUI-агента из конфига.
 // Источника событий нет: ни статусов, ни запросов разрешений, ни быстрых ответов.
 const { findOnPath } = require('../lib/which');
+const { scrollStepFrom } = require('./scroll-step');
 
 function create(id, cfg) {
   const command = typeof cfg.command === 'string' && cfg.command ? cfg.command : null;
@@ -14,6 +15,7 @@ function create(id, cfg) {
     options: [],
     // D-10: по умолчанию PageUp/PageDown — системный ConPTY не пересылает включение мыши
     scroll: cfg.scroll === 'wheel' ? 'wheel' : 'pageKeys',
+    scrollStep: scrollStepFrom(cfg, 1), // D-31
     events: 'none',
     available: () => !!findOnPath(command),
     async spawnSpec({ rawArgs }) {

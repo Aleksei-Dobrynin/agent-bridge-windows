@@ -6,6 +6,7 @@ const os = require('os');
 const { spawn } = require('child_process');
 const { npmShimExe } = require('../lib/agent-exe');
 const { findOnPath, resolveSpawn } = require('../lib/which');
+const { scrollStepFrom } = require('./scroll-step');
 const { cleanText, clipMiddle, displayText, labelText } = require('../lib/display-text');
 const { OpencodeClient } = require('./opencode-client');
 
@@ -72,6 +73,9 @@ function create(id, cfg, opts = {}) {
     client,
     options: OPTIONS,
     scroll: 'wheel',
+    // D-31: умолчание opencode (cli.json scroll.speed) в документации не указано, вживую не замерено —
+    // 3 строки; при другом scroll.speed — agents.opencode.scrollStep
+    scrollStep: scrollStepFrom(cfg, 3),
     events: 'sse',
     available: () => !!command && !!findOnPath(command),
 

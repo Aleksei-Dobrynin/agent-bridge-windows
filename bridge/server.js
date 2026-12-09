@@ -628,6 +628,7 @@ function sessionList() {
     agent: s.agent,
     agentName: s.adapter.name,
     scroll: s.adapter.scroll, // D-10
+    scrollStep: s.adapter.scrollStep, // D-31
   }));
 }
 

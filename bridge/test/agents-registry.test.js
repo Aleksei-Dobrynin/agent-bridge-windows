@@ -38,7 +38,17 @@ test('defaultAgent from config when available, otherwise first', () => {
 
 test('list() exposes only public fields', () => {
   const reg = loadAgents({ agents: { echo: { command: process.execPath, name: 'Echo' } } }, quiet);
-  assert.deepStrictEqual(reg.list(), [{ id: 'echo', name: 'Echo', options: [], scroll: 'pageKeys' }]);
+  assert.deepStrictEqual(reg.list(), [{ id: 'echo', name: 'Echo', options: [], scroll: 'pageKeys', scrollStep: 1 }]);
+});
+
+test('scrollStep (D-31): integer >= 1 from config, otherwise 1; claude/opencode can be overridden', () => {
+  const mkReg = (step) => loadAgents({ agents: { g: { command: process.execPath, scrollStep: step } } }, quiet).get('g').scrollStep;
+  assert.strictEqual(mkReg(3), 3);
+  assert.strictEqual(mkReg(undefined), 1);
+  for (const bad of [0, -2, 2.5, '3', null, NaN]) assert.strictEqual(mkReg(bad), 1, String(bad));
+  const reg = loadAgents({ agents: { claude: { command: process.execPath, scrollStep: 4 } } }, quiet);
+  assert.strictEqual(reg.get('claude').scrollStep, 4);
+  assert.strictEqual(reg.list()[0].scrollStep, 4);
 });
 
 test('generic: config args then owner raw args; no events, no replies', async () => {

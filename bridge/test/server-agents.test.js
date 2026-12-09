@@ -33,7 +33,9 @@ test('sessions message lists available agents with options and scroll (D-5, D-10
   const claude = s.agents.find((a) => a.id === 'claude');
   assert.deepStrictEqual(claude.options.map((o) => o.id), ['resume', 'skipPermissions']);
   assert.strictEqual(claude.scroll, 'wheel');
+  assert.strictEqual(claude.scrollStep, 1);
   assert.strictEqual(s.agents.find((a) => a.id === 'echo').scroll, 'pageKeys');
+  assert.strictEqual(s.agents.find((a) => a.id === 'echo').scrollStep, 1);
   assert.strictEqual(s.agents.find((a) => a.id === 'echo').name, 'Echo');
 });
 
@@ -48,6 +50,7 @@ test('device: options become flags; raw args and command ignored (P-3)', { timeo
   assert.strictEqual(listed.agent, 'claude');
   assert.strictEqual(listed.agentName, 'Claude Code');
   assert.strictEqual(listed.scroll, 'wheel');
+  assert.strictEqual(listed.scrollStep, 1); // D-31
   // meta на диске: агент и его состояние для восстановления, окружения агента нет
   const meta = JSON.parse(fs.readFileSync(path.join(b.home, 'sessions', r.id + '.json'), 'utf8'));
   assert.strictEqual(meta.agent, 'claude');

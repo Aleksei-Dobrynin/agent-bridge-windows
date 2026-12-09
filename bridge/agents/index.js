@@ -6,6 +6,8 @@
  *   id, name,
  *   options: [{ id, label, type: 'bool' }],   // диалог новой сессии; телефон шлёт только id (P-3)
  *   scroll: 'wheel' | 'pageKeys',            // D-10: чем клиент листает альтернативный экран
+ *   scrollStep: number,                      // D-31: строк TUI за одно событие колеса (целое >= 1);
+ *       // умолчание адаптера, переопределяется agents.<id>.scrollStep
  *   events: 'hook' | 'sse' | 'none',
  *   available(): boolean,                    // исполняемый файл найден
  *   async spawnSpec({ cwd, title, options, rawArgs }) -> { command, args, env, state },
@@ -90,6 +92,7 @@ function loadAgents(config, opts = {}) {
     // копии: вызывающий (сериализация в sessions) не может испортить объявление адаптера
     list: () => [...map.values()].map((a) => ({
       id: a.id, name: a.name, options: a.options.map((o) => ({ ...o })), scroll: a.scroll,
+      scrollStep: a.scrollStep,
     })),
   };
 }

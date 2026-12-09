@@ -7,6 +7,7 @@
 const crypto = require('crypto');
 const { npmShimExe } = require('../lib/agent-exe');
 const { findOnPath } = require('../lib/which');
+const { scrollStepFrom } = require('./scroll-step');
 const { cleanText, displayText, labelText } = require('../lib/display-text');
 const W32 = require('../lib/win32-input');
 
@@ -287,6 +288,9 @@ function create(id, cfg, opts = {}) {
     command,
     options: OPTIONS,
     scroll: 'wheel',
+    // D-31: полноэкранный Claude Code по умолчанию листает 1 строку за событие колеса
+    // (docs: fullscreen, CLAUDE_CODE_SCROLL_SPEED); /scroll-speed — менять agents.claude.scrollStep
+    scrollStep: scrollStepFrom(cfg, 1),
     events: 'hook',
     available: () => !!command && !!findOnPath(command),
 

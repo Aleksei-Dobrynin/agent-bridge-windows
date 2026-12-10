@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "generated": "2026-12-10",
+  "findings": [
+    {
+      "id": "3e02a0fc8ecf",
+      "check": "V3",
+      "file": "Specs/bridge/modules/NETWORK_DISCOVERY.md",
+      "detail": "неверный уровень родителя (ожидается L2) -> Specs/bridge/BRIDGE_CORE.md"
+    },
+    {
+      "id": "483ba6a63bcb",
+      "check": "V3",
+      "file": "Specs/bridge/modules/AGENT_ADAPTERS.md",
+      "detail": "неверный уровень родителя (ожидается L2) -> Specs/bridge/BRIDGE_CORE.md"
+    },
+    {
+      "id": "4982b4e684e0",
+      "check": "V3",
+      "file": "Specs/bridge/modules/INSTALLER_RELEASE.md",
+      "detail": "неверный уровень родителя (ожидается L2) -> Specs/bridge/BRIDGE_CORE.md"
+    },
+    {
+      "id": "6705607a5d2e",
+      "check": "V3",
+      "file": "Specs/android/modules/SERVICE_NOTIFICATIONS.md",
+      "detail": "неверный уровень родителя (ожидается L2) -> Specs/android/ANDROID_CORE.md"
+    },
+    {
+      "id": "7e4ca755fea3",
+      "check": "V3",
+      "file": "Specs/android/modules/WEBVIEW_GATEWAY.md",
+      "detail": "неверный уровень родителя (ожидается L2) -> Specs/android/ANDROID_CORE.md"
+    },
+    {
+      "id": "9fe76e87b3bc",
+      "check": "V3",
+      "file": "Specs/bridge/modules/SESSIONS_KEEPER.md",
+      "detail": "неверный уровень родителя (ожидается L2) -> Specs/bridge/BRIDGE_CORE.md"
+    },
+    {
+      "id": "be495d44bd61",
+      "check": "V3",
+      "file": "Specs/bridge/modules/AUTH_PAIRING.md",
+      "detail": "неверный уровень родителя (ожидается L2) -> Specs/bridge/BRIDGE_CORE.md"
+    },
+    {
+      "id": "e8927dadc83c",
+      "check": "V3",
+      "file": "Specs/bridge/modules/CLAUDE_HOOK.md",
+      "detail": "неверный уровень родителя (ожидается L2) -> Specs/bridge/BRIDGE_CORE.md"
+    },
+    {
+      "id": "ecceda3658a1",
+      "check": "V3",
+      "file": "Specs/android/modules/PAIRING_TLS_STORE.md",
+      "detail": "неверный уровень родителя (ожидается L2) -> Specs/android/ANDROID_CORE.md"
+    }
+  ]
+}

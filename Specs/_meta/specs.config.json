@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "stacks": [
+    "bridge",
+    "android",
+    "tunnel",
+    "web",
+    "shared"
+  ],
+  "extra_types": [],
+  "code_roots": [
+    "bridge",
+    "tunnel",
+    "android",
+    "tools"
+  ]
+}

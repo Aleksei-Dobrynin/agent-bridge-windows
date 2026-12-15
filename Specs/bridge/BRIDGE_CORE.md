@@ -19,7 +19,7 @@ sources:
   - bridge/lib/
 status: draft
 updated: 2026-12-15
-last-reviewed: 2026-12-09
+last-reviewed: 2026-12-15
 ---
 
 # BRIDGE_CORE — quick-ref

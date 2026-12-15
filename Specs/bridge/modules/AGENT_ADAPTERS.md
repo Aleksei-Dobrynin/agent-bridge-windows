@@ -18,7 +18,7 @@ sources:
   - docs/superpowers/plans/2026-10-31-agent-adapters.md
 status: draft
 updated: 2026-12-09
-last-reviewed: 2026-12-09
+last-reviewed: 2026-12-15
 ---
 
 # Адаптеры агентов

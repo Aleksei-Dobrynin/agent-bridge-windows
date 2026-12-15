@@ -86,6 +86,7 @@ last-reviewed: 2026-12-15
 | `pickPort`, `tempHome`, `waitFor`, `cleanup`, `keeperPids`, `killTree` | `bridge/test/helpers/bridge.js:319` | порты, каталоги, уборка |
 | `DEVICE`, `pairingRecord` (только хэш токена) | `bridge/test/helpers/bridge.js:142` | сопряжённое устройство в тесте |
 | `FAKE_AGENT` (печатает ARGV, `HOOKTOKEN`, `OCPW`, эхо; `--w32-input` включает `?9001h`) | `bridge/test/fixtures/fake-agent.js:6` | агент в ConPTY |
+| `runAttach` (CLI `claude-mobile` без консоли), `runAttachTty` (в ConPTY), `tcpProxy` (прокси «вместо туннеля») | `bridge/test/helpers/bridge.js:262`, `:281`, `:295` | тесты CLI владельца и удалённого клиента (`attach.test.js`, `attach-remote.test.js`) |
 | `startFakeOpencode` | `bridge/test/helpers/fake-opencode.js:9` | адаптер/клиент opencode |
 | поддельный DOM для `bridge/web/app.js` | `bridge/test/helpers/fakedom.js:1` | проводка web-UI (`web-app-wiring.test.js`) |
 

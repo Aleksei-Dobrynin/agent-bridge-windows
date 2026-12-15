@@ -9,8 +9,8 @@ sources:
   - ARCHITECTURE.md
   - docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md
 status: stable
-updated: 2026-12-10
-last-reviewed: 2026-10-31
+updated: 2026-12-15
+last-reviewed: 2026-12-15
 ---
 
 # Источники, reference-документы и глоссарий
@@ -25,11 +25,14 @@ last-reviewed: 2026-10-31
 | Документ | О чём | Кому опорен |
 |---|---|---|
 | `ARCHITECTURE.md` | Полное техописание: топология, мост, keeper, хук, туннель, Android, web, установщик, «Известные ограничения», ручные сценарии (§12) | все спеки |
-| `docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md` | **Реестр решений** D-1…D-26, P-1…P-10, live-probe, статус реализации с коммитами | все нормы (поле «Почему») |
+| `docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md` | **Реестр решений** D-1…D-33, P-1…P-10, live-probe, статус реализации с коммитами | все нормы (поле «Почему») |
 | `docs/superpowers/plans/2026-10-31-windows-bridge-core.md` | Подплан 1: ядро моста на Windows (datadir, токены, cert, keeper-channel, paths) | `bridge/*` |
 | `docs/superpowers/plans/2026-10-31-agent-adapters.md` | Подплан 2: адаптеры агентов, семантические ответы | `bridge/modules/AGENT_ADAPTERS.md` |
 | `docs/superpowers/plans/2026-10-31-clients.md` | Подплан 3: Android и web-клиент, 16 ручных сценариев | `android/*`, `web/*` |
 | `docs/superpowers/plans/2026-10-31-distribution.md` | Подплан 4: установщик, туннель, release | `bridge/modules/INSTALLER_RELEASE.md`, `tunnel/*` |
+| `docs/superpowers/plans/2026-11-04-home-pc-remote-client.md` | D-29: домашний ПК — клиент моста через туннель (`--pair`, `--remote`, QR-PNG) | `bridge/modules/AUTH_PAIRING.md`, `tunnel/*` |
+| `docs/superpowers/plans/2026-11-05-remote-client-policy-parity.md` | D-30: паритет политики подключения ПК-клиента с телефоном | `bridge/modules/AUTH_PAIRING.md`, `bridge/modules/NETWORK_DISCOVERY.md` |
+| `docs/superpowers/plans/2026-12-09-mobile-scroll-voice.md` (+ `…-report.md`) | D-31/D-32: прокрутка пальцем с калибровкой, голос через STT-сервер; отчёт прогона | `web/*`, `bridge/modules/AGENT_ADAPTERS.md`, `android/*` |
 | `README.md` / `README.en.md` | Пользовательская инструкция: установка, сопряжение, модель безопасности | `PROCESS.md`, установщик |
 
 В планах подпланов 1–3 есть блок «Поправки…» (в начале — подпланы 2–3, в конце — подплан 1); он приоритетнее основного текста плана. В плане подплана 4 такого блока нет.

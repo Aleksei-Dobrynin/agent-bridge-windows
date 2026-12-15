@@ -17,8 +17,8 @@ sources:
   - ARCHITECTURE.md
   - docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md
 status: draft
-updated: 2026-10-31
-last-reviewed: 2026-10-31
+updated: 2026-12-15
+last-reviewed: 2026-12-15
 ---
 
 # Сопряжение по QR, пиннинг TLS, реестр компьютеров и секреты телефона
@@ -41,16 +41,16 @@ last-reviewed: 2026-10-31
 > **Почему.** P-7 / H-2: в офисной сети коллега мог выдать себя за ПК в обнаружении и получить код; отпечаток вне
 > канала исключает подмену. QR без `fp` отвергается («Это не QR-код Agent Bridge»).
 > ✅ `parsePairingQr(raw)` → `pair(q.host, q.port, q.code, q.fp)` — ❌ поле ввода кода, ❌ `pair` на адрес из `discovered`.
-> **Эталон:** `android/app/src/main/java/com/q/claudebridge/MainActivity.java:309-328`, `:329-341`; `android/app/src/main/java/com/q/claudebridge/Protocol.java:135-161`.
+> **Эталон:** `android/app/src/main/java/com/q/claudebridge/MainActivity.java:309-328`, `:331-343`; `android/app/src/main/java/com/q/claudebridge/Protocol.java:135-161`.
 
 | # | Правило | Почему | ❌ / ✅ | Эталон |
 |---|---|---|---|---|
 | 1 | Валидация QR: `cb == 1`; `fp` — ровно 64 hex (в нижний регистр); `code` непустой, ≤ 64; `host` — только `[A-Za-z0-9.-]{1,253}`; `port` — целое 1…65535 (по умолчанию 8790); ошибка — `IllegalArgumentException` с текстом для пользователя | M-2: `host`/`port` попадают в URL `/pair`; отпечаток обязателен (H-2) | ❌ строковый `port`, `host` с `/` или `@` | `Protocol.java:145-160`; тест `ProtocolTest.java:152` |
-| 2 | Сканер — ML Kit code-scanner, только `FORMAT_QR_CODE` | Сканер работает в Play Services: в манифесте нет права `CAMERA` | ❌ своё сканирование камерой без нормы |  `MainActivity.java:308-311` |
-| 3 | Тело `/pair` — `{code, name: MANUFACTURER + MODEL}`; HTTP 403 → «Код неверный или истёк…»; иные ошибки — текст статуса | Код одноразовый, 10 мин, с лимитом попыток на мосту (ARCH §8) | — | `MainActivity.java:334-346` |
-| 4 | Успех → `Bridge{token, fp из QR, host, port и hostname из ответа, nodeTicket если дан}` → `store.addOrUpdate(b, true)` → `ACTION_RECONNECT` → `recreate()` | Новый ПК сразу активный (ARCH §5.1) | ❌ брать `fp` из ответа сервера | `MainActivity.java:348-368` |
-| 5 | Несопряжённые ПК из обнаружения в «Добавить компьютер» — только для информации, без действия | H-2 | ❌ кнопка «сопрячь» у найденного ПК | `MainActivity.java:668-690` |
-| 6 | Удаление ПК в приложении не отзывает устройство на ПК — диалог прямо говорит об этом (отзыв — `claude-mobile --device`) | Отзыв — операция моста | — | `MainActivity.java:548-556` |
+| 2 | Сканер — ML Kit code-scanner, только `FORMAT_QR_CODE` | Сканер работает в Play Services: в манифесте нет права `CAMERA` | ❌ своё сканирование камерой без нормы |  `MainActivity.java:310-313` |
+| 3 | Тело `/pair` — `{code, name: MANUFACTURER + MODEL}`; HTTP 403 → «Код неверный или истёк…»; иные ошибки — текст статуса | Код одноразовый, 10 мин, с лимитом попыток на мосту (ARCH §8) | — | `MainActivity.java:336-348` |
+| 4 | Успех → `Bridge{token, fp из QR, host, port и hostname из ответа, nodeTicket если дан}` → `store.addOrUpdate(b, true)` → `ACTION_RECONNECT` → `recreate()` | Новый ПК сразу активный (ARCH §5.1) | ❌ брать `fp` из ответа сервера | `MainActivity.java:350-370` |
+| 5 | Несопряжённые ПК из обнаружения в «Добавить компьютер» — только для информации, без действия | H-2 | ❌ кнопка «сопрячь» у найденного ПК | `MainActivity.java:695-717` |
+| 6 | Удаление ПК в приложении не отзывает устройство на ПК — диалог прямо говорит об этом (отзыв — `claude-mobile --device`) | Отзыв — операция моста | — | `MainActivity.java:550-558` |
 
 ### Пиннинг TLS (`Tls`)
 
@@ -66,7 +66,7 @@ last-reviewed: 2026-10-31
 |---|---|---|---|
 | 7 | Отпечаток = SHA-256 hex DER сертификата — так же, как считает мост (`bridge/lib/cert.js`) | Одна формула на обеих сторонах; тест на фикстуре `bridge-test-cert.crt` | `Tls.java:32-38`; `TlsTest.java:39` |
 | 8 | Токен без `fp` (данные старой версии) → `Credentials.REPAIR`: не подключаться, просить пересопрячь по QR | L-17 / M-5 | `Protocol.java:168-171`; `ProtocolTest.java:167` |
-| 9 | WebView: SSL-ошибку пропускать только для запиннингованного отпечатка | Тот же инвариант для WebView ([WEBVIEW_GATEWAY](./WEBVIEW_GATEWAY.md)) | `MainActivity.java:815-827` |
+| 9 | WebView: SSL-ошибку пропускать только для запиннингованного отпечатка | Тот же инвариант для WebView ([WEBVIEW_GATEWAY](./WEBVIEW_GATEWAY.md)) | `MainActivity.java:848-860` |
 
 ### Реестр компьютеров (`BridgeStore`)
 

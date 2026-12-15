@@ -15,8 +15,8 @@ sources:
   - docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md
   - docs/superpowers/plans/2026-10-31-clients.md
 status: draft
-updated: 2026-10-31
-last-reviewed: 2026-10-31
+updated: 2026-12-15
+last-reviewed: 2026-12-15
 ---
 
 # BridgeService — связь с мостом, уведомления, быстрые ответы
@@ -65,7 +65,7 @@ last-reviewed: 2026-10-31
 > `4401` (живое соединение) **или** HTTP `401` в `onFailure` (новое соединение отклонено до WS-апгрейда). Реакция —
 > `onRevoked`: удалить активный ПК из `BridgeStore`, обнулить токен, статус «Доступ отозван», затем обычный `onDown`
 > (активным становится следующий ПК).
-> **Почему.** I-1: мост рвёт сокет отозванного устройства кодом 4401 (`bridge/server.js:255`), а авторизация идёт до
+> **Почему.** I-1: мост рвёт сокет отозванного устройства кодом 4401 (`bridge/server.js:256`), а авторизация идёт до
 > апгрейда (M-3, P-7), поэтому новое подключение отозванного устройства получает HTTP 401 ещё до WS (ARCH §5.2).
 > ✅ обе ветки через `isRevoked` — ❌ `if (code == 4401)` в одном колбэке.
 > **Эталон:** `android/app/src/main/java/com/q/claudebridge/BridgeService.java:608`, `:619`, `:629`; тест `android/app/src/test/java/com/q/claudebridge/ProtocolTest.java:177`.

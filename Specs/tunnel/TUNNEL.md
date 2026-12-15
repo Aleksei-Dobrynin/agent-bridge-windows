@@ -15,8 +15,8 @@ sources:
   - ARCHITECTURE.md
   - docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md
 status: draft
-updated: 2026-12-10
-last-reviewed: 2026-11-05
+updated: 2026-12-15
+last-reviewed: 2026-12-15
 ---
 
 # Интернет-туннель `claude-tunnel`
@@ -88,8 +88,8 @@ relay/discovery n0.
 
 | Сторона | Как запускается | Эталон |
 |---|---|---|
-| Мост (ПК) | `claude-tunnel.exe listen --target 127.0.0.1:<port+2> --secret-file <данные>\certs\iroh.key --allow-file <данные>\certs\tunnel-allow.txt`; перед стартом `taskkill /IM`, рестарт через 3 с, `kill` при выходе моста; события → `internet{ticket,nodeId,peers}` клиентам | `bridge/server.js:741-785` |
-| Отзыв устройства | мост переписывает allow-file и **перезапускает** туннель — живое iroh-соединение само не рвётся | `bridge/server.js:252`, `bridge/server.js:262` |
+| Мост (ПК) | `claude-tunnel.exe listen --target 127.0.0.1:<port+2> --secret-file <данные>\certs\iroh.key --allow-file <данные>\certs\tunnel-allow.txt`; перед стартом `taskkill /IM`, рестарт через 3 с, `kill` при выходе моста; события → `internet{ticket,nodeId,peers}` клиентам | `bridge/server.js:712-786` |
+| Отзыв устройства | мост переписывает allow-file и **перезапускает** туннель — живое iroh-соединение само не рвётся | `bridge/server.js:253`, `bridge/server.js:263` |
 | Телефон: NodeId | `libclaudetunnel.so id --secret-file files/iroh_phone.key` → `registerNode` по LAN в allowlist | `android/app/src/main/java/com/q/claudebridge/BridgeService.java:720-721` |
 | Телефон: туннель | `connect --ticket=<ticket> --listen 127.0.0.1:0 --secret-file …` (ticket — из `/pair` или сообщения `internet`) | `android/app/src/main/java/com/q/claudebridge/BridgeService.java:776-778` |
 | ПК-клиент (домашний ноутбук) | Сначала LAN (`wss://<host>:<port>/ws` с токеном устройства, оттуда же свежий ticket через `{type:'internet'}`); вне LAN — `claude-tunnel.exe connect --ticket=<ticket> --listen 127.0.0.1:0 --secret-file <данные>\remote\iroh.key`, порт — **только** из `{"event":"ready","port"}`; NodeId уходит в `/pair` (`nodeId`) и сразу попадает в allowlist | `bridge/lib/client-session.js:118`, `bridge/lib/remote-tunnel.js:19` |

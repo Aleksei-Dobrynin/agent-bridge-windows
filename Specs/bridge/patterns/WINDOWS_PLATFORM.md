@@ -18,8 +18,8 @@ sources:
   - docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md
   - docs/superpowers/plans/2026-10-31-windows-bridge-core.md
 status: draft
-updated: 2026-10-31
-last-reviewed: 2026-10-31
+updated: 2026-12-15
+last-reviewed: 2026-12-15
 ---
 
 # Windows-платформа моста
@@ -50,7 +50,7 @@ last-reviewed: 2026-10-31
 | 3 | Канонизация — `fs.realpathSync.native`; cwd — только существующий **каталог** | регистр, 8.3, junction; `--resume` ищет беседы по пути с сохранённым регистром (P-5 шаг 5) | ❌ `fs.realpathSync` (не native), файл как cwd — ✅ `canonicalDir` | `bridge/lib/paths.js:35` |
 | 4 | Вложенность — `path.win32.relative` (регистронезависим); другой диск → не внутри | `startsWith` ломается на соседнем префиксе и корне диска | ❌ `'C:\\proj2'.startsWith('C:\\proj')` — ✅ `isInside` | `bridge/lib/paths.js:42` |
 | 5 | Равенство путей — `samePath` (normalize, без хвостового `\`, нижний регистр) | D-7: сравнения выполняет мост, клиенты получают готовый признак (`createConflict`) | ❌ сравнение строк cwd на клиенте — ✅ `P.samePath(x.cwd, dir)` | `bridge/lib/paths.js:53` |
-| 6 | cwd устройства — `resolveRemoteCwd(cwd, projects, fallback)`, владельца — `resolveLocalCwd` | P-3/D-16.2: для устройства это граница; D-21: вне `projects` → `defaultCwd` | ❌ cwd с телефона в spawn как есть — ✅ эталон | `bridge/server.js:494` |
+| 6 | cwd устройства — `resolveRemoteCwd(cwd, projects, fallback)`, владельца — `resolveLocalCwd` | P-3/D-16.2: для устройства это граница; D-21: вне `projects` → `defaultCwd` | ❌ cwd с телефона в spawn как есть — ✅ эталон | `bridge/server.js:495-498` |
 
 ### 2.2 Запуск процессов и `.cmd`-шимов
 
@@ -71,24 +71,24 @@ last-reviewed: 2026-10-31
 | 4 | Строку для `cmd.exe` через `child_process.spawn` передавать с `windowsVerbatimArguments: true` | Node иначе переэкранирует кавычки (`""` → `\"\"`) | `bridge/agents/opencode.js:57` |
 | 5 | Браузер — `cmd.exe /d /s /c "start "" "<url>""` только для URL, прошедшего строгий regex | в ссылке не должно быть метасимволов cmd | `bridge/lib/open-url.js:22` |
 | 6 | Фоновые процессы — `windowsHide: true`; долгоживущие — `detached` + `unref()` + `stdio:'ignore'` | у моста и keeper'а нет консоли; без `windowsHide` мелькает окно (P-4) | `bridge/server.js:560` |
-| 7 | Убивать только свои процессы: `taskkill /PID <pid> /T /F`; `/IM` — только `claude-tunnel.exe` при старте туннеля | PROCESS: процессы оператора не трогать; P-4: бесхозные туннели с тем же ключом | `bridge/server.js:735` |
+| 7 | Убивать только свои процессы: `taskkill /PID <pid> /T /F`; `/IM` — только `claude-tunnel.exe` при старте туннеля | PROCESS: процессы оператора не трогать; P-4: бесхозные туннели с тем же ключом | `bridge/server.js:736` |
 
 ### 2.3 ConPTY
 
 | # | Правило | Почему | ❌ / ✅ | Эталон |
 |---|---|---|---|---|
 | 1 | Esc в PTY — только `W32.ESC` (нажатие + отпускание в win32-input-mode); одиночный `\x1b` из `in` keeper перекодирует | D-23.1 (B-1): после `\x1b[?9001h` ConPTY теряет одиночный Esc — «Нет» с телефона «успешно» не отвечал | ❌ `io.write('\x1b')` — ✅ `KEYS.reject = W32.ESC` | `bridge/keeper.js:91` |
-| 2 | Ctrl+\ распознавать и как `0x1c`, и как нажатие символа 28 в win32-input-mode; эту порцию агенту не пересылать | D-23.2 (B-2) | ❌ `d === '\x1c'` — ✅ `W32.isCtrlBackslash(s)` | `bridge/attach.js:216` |
-| 3 | При выходе из raw-режима писать `CONSOLE_RESET` (`?9001l ?1004l ?1000l ?1002l ?1003l ?1006l ?1049l`, обёрнуто в `ESC 7 … ESC 8`) | D-25.5, D-26.5: режимы агента остаются в консоли пользователя; `?1049l` вне альт. экрана уводит курсор | ❌ только `setRawMode(false)` — ✅ эталон | `bridge/attach.js:171` |
+| 2 | Ctrl+\ распознавать и как `0x1c`, и как нажатие символа 28 в win32-input-mode; эту порцию агенту не пересылать | D-23.2 (B-2) | ❌ `d === '\x1c'` — ✅ `W32.isCtrlBackslash(s)` | `bridge/attach.js:229` |
+| 3 | При выходе из raw-режима писать `CONSOLE_RESET` (`?9001l ?1004l ?1000l ?1002l ?1003l ?1006l ?1049l`, обёрнуто в `ESC 7 … ESC 8`) | D-25.5, D-26.5: режимы агента остаются в консоли пользователя; `?1049l` вне альт. экрана уводит курсор | ❌ только `setRawMode(false)` — ✅ эталон | `bridge/attach.js:179` |
 | 4 | После `onExit` PTY процесс завершать явно (`process.exit`) | node-pty держит цикл событий (P-5 шаг 1) | — | `bridge/keeper.js:79` |
 | 5 | Способ прокрутки объявляет адаптер (`scroll`), а не режим мыши терминала | D-10: системный ConPTY не пересылает включение мыши мини-TUI | ❌ `term.modes.mouseTrackingMode` — ✅ `scroll: 'pageKeys'` у generic | `bridge/agents/generic.js:17` |
-| 6 | Изменение размера консоли — событие `process.stdout.on('resize')` | на Windows нет `SIGWINCH` (P-4) | — | `bridge/attach.js:223` |
+| 6 | Изменение размера консоли — событие `process.stdout.on('resize')` | на Windows нет `SIGWINCH` (P-4) | — | `bridge/attach.js:236` |
 
 ### 2.4 Named pipes, PowerShell, кодировки
 
 | # | Правило | Почему | Эталон |
 |---|---|---|---|
-| 1 | Имя pipe — `\\.\pipe\claude-bridge-<32 hex>` из `crypto.randomBytes`; мост и keeper проверяют формат regex до connect/listen | ревью M-3: UNC в `meta.pipe` увёл бы мост по SMB с NTLM; `listen(undefined)` открыл бы TCP | `bridge/lib/keeper-channel.js:17`, `bridge/keeper.js:50`, `bridge/server.js:274` |
+| 1 | Имя pipe — `\\.\pipe\claude-bridge-<32 hex>` из `crypto.randomBytes`; мост и keeper проверяют формат regex до connect/listen | ревью M-3: UNC в `meta.pipe` увёл бы мост по SMB с NTLM; `listen(undefined)` открыл бы TCP | `bridge/lib/keeper-channel.js:17`, `bridge/keeper.js:50`, `bridge/server.js:275` |
 | 2 | Pipe доступен по SMB — канал только с HMAC-рукопожатием | D-11, P-5 шаг 6 | `bridge/lib/keeper-channel.js:63` |
 | 3 | PowerShell — `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass`, `windowsHide`, таймаут; данные — через env (`$env:CB_*`), не интерполяцией в текст скрипта | P-4 (сертификат без openssl); пароль и пути не попадают в командную строку | `bridge/lib/cert.js:49` |
 | 4 | Скрипт PowerShell: `[Console]::OutputEncoding = UTF8`, `$ErrorActionPreference = 'Stop'`, ошибка → stderr + `exit 1` | поправка 5 подплана 1: ошибки PowerShell в UTF-8 | `bridge/lib/cert.js:11` |

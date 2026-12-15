@@ -1070,7 +1070,7 @@ const FIXED_HOSTS = AUTO_HOST ? ['127.0.0.1']
 function makeHttpsServer() {
   const srv = https.createServer(TLS, httpHandler);
   // M-10: медленные/зависшие клиенты не держат ресурсы бесконечно.
-  // requestTimeout 120 с: голосовые записи до 20 МБ по медленной мобильной сети.
+  // requestTimeout 120 с: голосовые записи до `sttMaxBytes` (по умолчанию 10 МиБ) по медленной мобильной сети.
   srv.headersTimeout = 10000;
   srv.requestTimeout = 120000;
   srv.maxConnections = 256;

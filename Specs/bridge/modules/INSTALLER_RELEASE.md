@@ -18,7 +18,7 @@ sources:
   - docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md
 status: draft
 updated: 2026-10-31
-last-reviewed: 2026-10-31
+last-reviewed: 2026-12-15
 ---
 
 # Модуль установщика и релиза

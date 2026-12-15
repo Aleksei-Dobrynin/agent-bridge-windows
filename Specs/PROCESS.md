@@ -12,8 +12,8 @@ sources:
   - tools/release.ps1
   - docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md
 status: stable
-updated: 2026-12-10
-last-reviewed: 2026-10-31
+updated: 2026-12-15
+last-reviewed: 2026-12-15
 ---
 
 # PROCESS — как работать в проекте
@@ -32,7 +32,7 @@ last-reviewed: 2026-10-31
 
 | Команда (от корня репо) | Назначение |
 |---|---|
-| `cd bridge; npm test` | Все тесты моста (`node --test --test-concurrency=1 "test/*.test.js"`) → ожидаем `# fail 0` (live-тест opencode пропускается без сервиса) |
+| `cd bridge; npm test` | Все тесты моста (`node --test --test-concurrency=1 "test/*.test.js"`) → ожидаем `# fail 0` (live-тест opencode пропускается без `CB_LIVE_OPENCODE=1`) |
 | `cd bridge; node --test test/<name>.test.js` | Один файл тестов |
 | `cd android; .\gradlew.bat testDebugUnitTest` | JVM-тесты Android (нужен `JAVA_HOME` = JDK 17) |
 | `cd android; .\gradlew.bat assembleDebug` | Debug-APK (preBuild синхронизирует web-assets и xterm из `bridge/`) |

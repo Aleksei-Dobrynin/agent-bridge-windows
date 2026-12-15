@@ -19,8 +19,8 @@ sources:
   - docs/superpowers/plans/2026-10-31-windows-bridge-core.md
   - docs/superpowers/plans/2026-10-31-agent-adapters.md
 status: draft
-updated: 2026-10-31
-last-reviewed: 2026-10-31
+updated: 2026-12-15
+last-reviewed: 2026-12-15
 ---
 
 # Тесты моста
@@ -40,7 +40,7 @@ last-reviewed: 2026-10-31
 > установщик — только с `-DataRoot`/`-SettingsPath`/`-SkipTask`/`-SkipPath` во временном каталоге;
 > настройки Claude — только `--settings <tmp>`; убивать — только свои процессы по PID.
 > **Почему.** PROCESS: мост стоит на рабочем ПК оператора, который им пользуется; `CLAUDE_BRIDGE_TEST`
-> отключает туннель, чей `taskkill /IM` погасил бы туннель настоящего моста (`bridge/server.js:715`).
+> отключает туннель, чей `taskkill /IM` погасил бы туннель настоящего моста (`bridge/server.js:716`).
 > ✅ `H.startTestBridge({ config, devices })` → `b.stop()` — ❌ `node server.js` на реальном каталоге,
 > `install.ps1` без `-DryRun`/временных путей, `taskkill /IM node.exe`.
 > **Эталон:** `bridge/test/helpers/bridge.js:52`, `bridge/test/installer.test.js:32`.
@@ -83,7 +83,7 @@ last-reviewed: 2026-10-31
 | Компонент | Где | Когда |
 |---|---|---|
 | `startTestBridge`, `connectClient`, `createAndAttach`, `postHook` | `bridge/test/helpers/bridge.js:202` | любой интеграционный тест моста |
-| `pickPort`, `tempHome`, `waitFor`, `cleanup`, `keeperPids`, `killTree` | `bridge/test/helpers/bridge.js:261` | порты, каталоги, уборка |
+| `pickPort`, `tempHome`, `waitFor`, `cleanup`, `keeperPids`, `killTree` | `bridge/test/helpers/bridge.js:319` | порты, каталоги, уборка |
 | `DEVICE`, `pairingRecord` (только хэш токена) | `bridge/test/helpers/bridge.js:142` | сопряжённое устройство в тесте |
 | `FAKE_AGENT` (печатает ARGV, `HOOKTOKEN`, `OCPW`, эхо; `--w32-input` включает `?9001h`) | `bridge/test/fixtures/fake-agent.js:6` | агент в ConPTY |
 | `startFakeOpencode` | `bridge/test/helpers/fake-opencode.js:9` | адаптер/клиент opencode |
@@ -104,7 +104,8 @@ last-reviewed: 2026-10-31
 ## 5. Текущее состояние / долг
 
 - На финальном ревью: node — 335 тестов (334 pass, 1 skip — live opencode), JVM — 38 (inventory,
-  строка «Финальное ревью ветки»).
+  строка «Финальное ревью ветки»). Последний записанный прогон (D-33, 2026-12-09): node — 392 (391 pass,
+  1 skip), JVM — 43 (inventory, «Статус реализации»).
 - 16 ручных сценариев на телефоне и реальная установка (подплан 4, задача 16) не выполнялись — тесты их
   не заменяют (ARCHITECTURE §12); о непроверенном говорить явно.
 - Тест 8.3-имён пропускается, если 8.3 отключены на томе (`bridge/test/paths.test.js:110`).

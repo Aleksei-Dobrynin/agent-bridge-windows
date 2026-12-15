@@ -18,7 +18,7 @@ sources:
   - bridge/package.json
   - bridge/lib/
 status: draft
-updated: 2026-12-09
+updated: 2026-12-15
 last-reviewed: 2026-12-09
 ---
 
@@ -30,7 +30,7 @@ last-reviewed: 2026-12-09
 
 Мост — Node.js ≥ 20 (CommonJS) только на Windows-хосте (D-9): HTTPS/WSS-сервер, отдельный
 keeper-процесс с ConPTY (`node-pty`) на каждую сессию агента, CLI владельца `claude-mobile`, Node-хук
-Claude Code. Зависимости — `ws`, `node-pty`, `bonjour-service`, `qrcode-terminal`, xterm
+Claude Code. Зависимости — `ws`, `node-pty`, `bonjour-service`, `qrcode-terminal`, `qrcode`, `jsqr`, `pngjs`, xterm
 (`bridge/package.json`); новая зависимость — только с «да» оператора ([`../PROCESS.md`](../PROCESS.md)).
 
 ### Процессы

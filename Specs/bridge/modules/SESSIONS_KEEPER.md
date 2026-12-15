@@ -15,8 +15,8 @@ sources:
   - docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md
   - docs/superpowers/plans/2026-10-31-windows-bridge-core.md
 status: draft
-updated: 2026-10-31
-last-reviewed: 2026-10-31
+updated: 2026-12-15
+last-reviewed: 2026-12-15
 ---
 
 # Сессии и keeper
@@ -39,14 +39,14 @@ keeper'а → `connectKeeper` → `hello`/`out` → клиенты `attach` → 
 
 | # | Правило | Почему | ❌ / ✅ | Эталон |
 |---|---|---|---|---|
-| 1 | До создания — потолок `maxSessions` (24) и не более 10 созданий в минуту на устройство | каждая сессия — процесс keeper'а + PTY (защита от исчерпания) | — | `bridge/server.js:1334` |
-| 2 | Агент: своя `command` владельца → `generic` «custom»; `agent` не указан или `null` → `defaultAgent`; указан, но не строка/неизвестен → отказ | D-5, M-2, D-22.4; P-3: устройство не выбирает команду | ❌ тихое умолчание при неверном id — ✅ `userError('неизвестный агент')` | `bridge/server.js:480` |
-| 3 | cwd устройства — `resolveRemoteCwd` (вне `projects` → `defaultCwd`), владельца — `resolveLocalCwd`; всегда канонический | D-7, D-21; `--resume` находит беседы только по каноническому пути | ❌ `cwd` как пришёл — ✅ эталон | `bridge/server.js:494` |
-| 4 | Опции устройства — `normalizeOptions` (только объявленные адаптером, значение строго `true`); сырые `args` — только владельцу | P-3 | ❌ `options` как есть — ✅ эталон | `bridge/server.js:498` |
-| 5 | Resume рядом с живой сессией того же агента в том же каталоге (`samePath`) → `createConflict{cwd, live}`; повтор — `force:true` после согласия человека | D-7, D-15.2: resume открытой беседы создаёт её копию; пути сравнивает мост | ❌ сравнение cwd на клиенте — ✅ `isResumeLike` + `P.samePath` | `bridge/server.js:503` |
-| 6 | У каждой сессии свои секрет канала (32 байта) и токен хука; id — `s<seq>-<6 hex>` | P-1, D-11; `V.sessionId` принимает только эту форму | — | `bridge/server.js:514` |
-| 7 | Окружение keeper'а: окружение моста без `CLAUDE_BRIDGE_HOME`/`_LISTEN_PORT`/`_TEST` + `config.env` + env адаптера + `CLAUDE_BRIDGE_SESSION`/`_HOOK_TOKEN`/`_PORT`/`_CERT_FP`/`_KEEPER_SECRET`; в meta env не пишется | M-11; `OPENCODE_PASSWORD` и `process.env` — секреты, а meta остаётся на диске | ❌ `meta.env` — ✅ env только процессу | `bridge/server.js:536` |
-| 8 | Keeper — `spawn(node keeper.js <meta>)` `detached` + `windowsHide` + `stdio:'ignore'` + `unref`; `keeperPid` дописывается в meta через tmp + rename | P-4; M-6: по pid после рестарта видно, жив ли keeper; keeper не должен увидеть полфайла | ❌ `writeFileSync(metaPath)` поверх читаемого — ✅ эталон | `bridge/server.js:571` |
+| 1 | До создания — потолок `maxSessions` (24) и не более 10 созданий в минуту на устройство | каждая сессия — процесс keeper'а + PTY (защита от исчерпания) | — | `bridge/server.js:1343-1350` |
+| 2 | Агент: своя `command` владельца → `generic` «custom»; `agent` не указан или `null` → `defaultAgent`; указан, но не строка/неизвестен → отказ | D-5, M-2, D-22.4; P-3: устройство не выбирает команду | ❌ тихое умолчание при неверном id — ✅ `userError('неизвестный агент')` | `bridge/server.js:481-494` |
+| 3 | cwd устройства — `resolveRemoteCwd` (вне `projects` → `defaultCwd`), владельца — `resolveLocalCwd`; всегда канонический | D-7, D-21; `--resume` находит беседы только по каноническому пути | ❌ `cwd` как пришёл — ✅ эталон | `bridge/server.js:495-498` |
+| 4 | Опции устройства — `normalizeOptions` (только объявленные адаптером, значение строго `true`); сырые `args` — только владельцу | P-3 | ❌ `options` как есть — ✅ эталон | `bridge/server.js:499-500` |
+| 5 | Resume рядом с живой сессией того же агента в том же каталоге (`samePath`) → `createConflict{cwd, live}`; повтор — `force:true` после согласия человека | D-7, D-15.2: resume открытой беседы создаёт её копию; пути сравнивает мост | ❌ сравнение cwd на клиенте — ✅ `isResumeLike` + `P.samePath` | `bridge/server.js:504-507` |
+| 6 | У каждой сессии свои секрет канала (32 байта) и токен хука; id — `s<seq>-<6 hex>` | P-1, D-11; `V.sessionId` принимает только эту форму | — | `bridge/server.js:515-519` |
+| 7 | Окружение keeper'а: окружение моста без `CLAUDE_BRIDGE_HOME`/`_LISTEN_PORT`/`_TEST` + `config.env` + env адаптера + `CLAUDE_BRIDGE_SESSION`/`_HOOK_TOKEN`/`_PORT`/`_CERT_FP`/`_KEEPER_SECRET`; в meta env не пишется | M-11; `OPENCODE_PASSWORD` и `process.env` — секреты, а meta остаётся на диске | ❌ `meta.env` — ✅ env только процессу | `bridge/server.js:537-554` |
+| 8 | Keeper — `spawn(node keeper.js <meta>)` `detached` + `windowsHide` + `stdio:'ignore'` + `unref`; `keeperPid` дописывается в meta через tmp + rename | P-4; M-6: по pid после рестарта видно, жив ли keeper; keeper не должен увидеть полфайла | ❌ `writeFileSync(metaPath)` поверх читаемого — ✅ эталон | `bridge/server.js:560-578` |
 
 ### 2.2 Keeper
 
@@ -79,26 +79,26 @@ keeper'а → `connectKeeper` → `hello`/`out` → клиенты `attach` → 
 
 | # | Правило | Почему | Эталон |
 |---|---|---|---|
-| 1 | `hello` заменяет буфер моста и досылается уже подключённым клиентам как `scrollback` | создатель делает `attach` раньше `hello` — иначе пустой экран до первой клавиши | `bridge/server.js:415` |
-| 2 | `out` — в буфер (обрезка по `scrollbackBytes`) и `output` клиентам сессии; `exit` и обрыв канала → `dropSession` | один путь завершения | `bridge/server.js:434`, `bridge/server.js:411` |
-| 3 | `restoreSessions` — только из `onListening`; meta принимается, если имя файла = `id`, `pipe` и `secret` проходят regex; сессия помечается `restored` | поправка 11 (UNC → NTLM), поправка 15; D-23.4 | `bridge/server.js:594` |
-| 4 | Переподключение: быстрые повторы (20 при создании, 3 при восстановлении), затем, пока жив `keeperPid`, — с паузой ×2 до 4 с, всего до 30 с; keeper мёртв → meta удаляется; жив, но молчит → сессия скрыта, meta остаётся | M-6: зомби-сессии не восстанавливаются вечно; живой keeper не теряется | `bridge/server.js:446` |
-| 5 | `agentState` после `onHook` переписывается в meta (tmp + rename), только если meta существует | M-6: состояние адаптера переживает рестарт; keeper удаляет meta при выходе | `bridge/server.js:359` |
-| 6 | Одно WS-соединение — одна сессия: `attach` к другой убирает клиента из старой; отдельного `detach` нет — отсоединение = закрытие WS | OT-8 вне скоупа (D-9) | `bridge/server.js:1369`, `bridge/server.js:1545` |
-| 7 | Размер PTY «следует за тем, кто печатает»: зритель не меняет размер; при `attach` — только если клиент один | несколько клиентов разного размера | `bridge/server.js:1378`, `bridge/server.js:1387` |
-| 8 | `input` → keeper; `onInput` адаптера — только если ввод ушёл (`keeperSend` true); `scroll` — в PTY без `onInput` и без смены «владельца размера» | M-9, D-15.9 | `bridge/server.js:1395`, `bridge/server.js:1431` |
-| 9 | `kill` — только живой сессии, через keeper (`term.kill`); закрытие → `requestClosed` по всем ожидающим, `exit` всем, сессия из списка | D-4: висячие запросы не остаются | `bridge/server.js:385` |
+| 1 | `hello` заменяет буфер моста и досылается уже подключённым клиентам как `scrollback` | создатель делает `attach` раньше `hello` — иначе пустой экран до первой клавиши | `bridge/server.js:416-433` |
+| 2 | `out` — в буфер (обрезка по `scrollbackBytes`) и `output` клиентам сессии; `exit` и обрыв канала → `dropSession` | один путь завершения | `bridge/server.js:435-444`, `bridge/server.js:412-413` |
+| 3 | `restoreSessions` — только из `onListening`; meta принимается, если имя файла = `id`, `pipe` и `secret` проходят regex; сессия помечается `restored` | поправка 11 (UNC → NTLM), поправка 15; D-23.4 | `bridge/server.js:595-602` |
+| 4 | Переподключение: быстрые повторы (20 при создании, 3 при восстановлении), затем, пока жив `keeperPid`, — с паузой ×2 до 4 с, всего до 30 с; keeper мёртв → meta удаляется; жив, но молчит → сессия скрыта, meta остаётся | M-6: зомби-сессии не восстанавливаются вечно; живой keeper не теряется | `bridge/server.js:447-469` |
+| 5 | `agentState` после `onHook` переписывается в meta (tmp + rename), только если meta существует | M-6: состояние адаптера переживает рестарт; keeper удаляет meta при выходе | `bridge/server.js:360` |
+| 6 | Одно WS-соединение — одна сессия: `attach` к другой убирает клиента из старой; отдельного `detach` нет — отсоединение = закрытие WS | OT-8 вне скоупа (D-9) | `bridge/server.js:1378`, `bridge/server.js:1559` |
+| 7 | Размер PTY «следует за тем, кто печатает»: зритель не меняет размер; при `attach` — только если клиент один | несколько клиентов разного размера | `bridge/server.js:1387`, `bridge/server.js:1396-1398` |
+| 8 | `input` → keeper; `onInput` адаптера — только если ввод ушёл (`keeperSend` true); `scroll` — в PTY без `onInput` и без смены «владельца размера» | M-9, D-15.9 | `bridge/server.js:1404`, `bridge/server.js:1440-1445` |
+| 9 | `kill` — только живой сессии, через keeper (`term.kill`); закрытие → `requestClosed` по всем ожидающим, `exit` всем, сессия из списка | D-4: висячие запросы не остаются | `bridge/server.js:386` |
 
-`claude-mobile`: создание и повтор с `force` — `bridge/attach.js:200`, вопрос о конфликте —
-`bridge/attach.js:320`, отсоединение Ctrl+\ (сессия живёт) — `bridge/attach.js:216`.
+`claude-mobile`: создание и повтор с `force` — `bridge/attach.js:213`, вопрос о конфликте —
+`bridge/attach.js:347`, отсоединение Ctrl+\ (сессия живёт) — `bridge/attach.js:229`.
 
 ## 3. Переиспользуемое (обязан использовать)
 
 | Компонент | Где | Когда |
 |---|---|---|
 | `pipeName`, `connectAuthenticated`, `acceptAuthenticated`, `fitHello` | `bridge/lib/keeper-channel.js:152` | любой обмен мост↔keeper |
-| `keeperSend` / `keeperWrite` (false — канала нет) | `bridge/server.js:327` | запись в PTY из моста и адаптера |
-| `emitEvents`, `dropSession` | `bridge/server.js:350`, `bridge/server.js:385` | события и завершение сессии |
+| `keeperSend` / `keeperWrite` (false — канала нет) | `bridge/server.js:328` | запись в PTY из моста и адаптера |
+| `emitEvents`, `dropSession` | `bridge/server.js:351`, `bridge/server.js:386` | события и завершение сессии |
 | `resolveRemoteCwd`, `resolveLocalCwd`, `samePath` | `bridge/lib/paths.js:59` | cwd и конфликт resume |
 | `V.sessionId`, `V.int`, `V.str`, `V.cleanTitle` | `bridge/lib/validate.js:13` | поля WS-сообщений |
 
@@ -106,9 +106,9 @@ keeper'а → `connectKeeper` → `hello`/`out` → клиенты `attach` → 
 
 | Паттерн | Эталон (`file:line`) |
 |---|---|
-| `createSession` целиком | `bridge/server.js:473` |
-| Подключение к keeper'у с повторами | `bridge/server.js:405` |
-| Восстановление после рестарта | `bridge/server.js:588` |
+| `createSession` целиком | `bridge/server.js:474` |
+| Подключение к keeper'у с повторами | `bridge/server.js:406` |
+| Восстановление после рестарта | `bridge/server.js:589` |
 | Keeper: listen → PTY | `bridge/keeper.js:103` |
 | Рукопожатие (сторона моста) | `bridge/lib/keeper-channel.js:91` |
 | Тест переживания рестарта и подделанного meta | `bridge/test/server-sessions.test.js:48` |
@@ -116,7 +116,7 @@ keeper'а → `connectKeeper` → `hello`/`out` → клиенты `attach` → 
 ## 5. Текущее состояние / долг
 
 - Обрыв канала при живом keeper'е (`close` сокета) сразу вызывает `dropSession`: переподключения нет,
-  сессия пропадает из списка до следующего рестарта моста (meta остаётся) — `bridge/server.js:411`.
+  сессия пропадает из списка до следующего рестарта моста (meta остаётся) — `bridge/server.js:412`.
 - После рестарта моста экран TUI может восстановиться только после следующей перерисовки (O-5, гипотеза,
   D-23.7); при открытом диалоге Claude кнопок нет — уведомление информационное (D-23.4).
 - Если создание сорвалось после `spawnSpec` (предел, запись meta, spawn), сессия opencode остаётся в

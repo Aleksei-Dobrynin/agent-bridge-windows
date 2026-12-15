@@ -15,8 +15,8 @@ sources:
   - ARCHITECTURE.md
   - docs/specs/2026-10-31-windows-opencode-adaptation-inventory.md
 status: draft
-updated: 2026-10-31
-last-reviewed: 2026-10-31
+updated: 2026-12-15
+last-reviewed: 2026-12-15
 ---
 
 # Хук Claude Code
@@ -56,10 +56,10 @@ last-reviewed: 2026-10-31
 
 | # | Правило | Почему | Эталон |
 |---|---|---|---|
-| 1 | Авторизация до чтения тела: `V.sessionId(X-Bridge-Session)`, сессия существует, `safeEq(Bearer, session.hookToken)`; иначе 403 | P-1; узкий токен на сессию (агент видит своё окружение) | `bridge/server.js:970` |
-| 2 | Тело ≤ 1e6, не JSON или не объект → 400; мост не падает | P-10 | `bridge/server.js:980` |
-| 3 | Событие применяется адаптером **до** ответа хуку; изменившийся `agentState` переписывается в meta | поправка 8 подплана 2: Claude ждёт окончания хука, поэтому `PermissionRequest` не обгонит `PreToolUse`; M-6 | `bridge/server.js:984` |
-| 4 | Токен хука — свой у каждой сессии (`T.newToken()`), передаётся агенту только через env; живёт, пока жива сессия | P-1 (ротация токенов хука) | `bridge/server.js:518` |
+| 1 | Авторизация до чтения тела: `V.sessionId(X-Bridge-Session)`, сессия существует, `safeEq(Bearer, session.hookToken)`; иначе 403 | P-1; узкий токен на сессию (агент видит своё окружение) | `bridge/server.js:979-982` |
+| 2 | Тело ≤ 1e6, не JSON или не объект → 400; мост не падает | P-10 | `bridge/server.js:985-989` |
+| 3 | Событие применяется адаптером **до** ответа хуку; изменившийся `agentState` переписывается в meta | поправка 8 подплана 2: Claude ждёт окончания хука, поэтому `PermissionRequest` не обгонит `PreToolUse`; M-6 | `bridge/server.js:993-997` |
+| 4 | Токен хука — свой у каждой сессии (`T.newToken()`), передаётся агенту только через env; живёт, пока жива сессия | P-1 (ротация токенов хука) | `bridge/server.js:519` |
 
 ### 2.3 Установка в `settings.json` (`bridge/tools/install-hooks.js`, P-6)
 

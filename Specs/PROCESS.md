@@ -101,7 +101,7 @@ last-reviewed: 2026-10-31
 Синхронизировать затронутые `Specs/**`, `ARCHITECTURE.md`, `README*.md`, inventory (статусы + коммиты)
 под **реально сделанное**. При переименовании/удалении файла — обновлять ссылки и `file:line`-якоря в
 той же правке. Перед «готово» — `node "%USERPROFILE%/.agents/skills/knowledge-system/bin/ks.mjs" lint` → `RESULT: PASS`. Current-state —
-в `mem:core`; вики (`$OBSIDIAN_VAULT/projects/agent-bridge-windows/`) — только по `_meta/triggers.md` vault'а.
+в `mem:core`; вики (`$OBSIDIAN_VAULT/projects/agent-bridge-windows/`) — только по `Specs/playbooks/TRIGGERS.md` vault'а.
 
 ## Навигация
 > ⬆ Родитель: [`./README.md`](./README.md)

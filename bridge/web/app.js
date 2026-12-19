@@ -542,6 +542,8 @@ function connect() {
           else { document.body.classList.remove('has-session'); term.clear(); }
         }
         if (!current && sessions.length) attach(sessions[0].id, true);
+        // D-34: набор кнопок мог смениться и без смены сессии — высота терминала тоже
+        if (renderAgentKeys()) refit();
         break;
       case 'created':
         attach(m.id, true);
@@ -625,10 +627,28 @@ function attach(id, save) {
   current = id;
   if (save) lsSet('currentSession', id);
   document.body.classList.add('has-session');
+  renderAgentKeys(); // до viewport(): строка кнопок агента отнимает высоту у терминала
   const v = viewport();
   send({ type: 'attach', id, cols: v.cols, rows: v.rows });
   renderTabs();
   renderRequest(); // запрос текущей сессии — в приоритете
+}
+
+/** D-34: строка кнопок агента текущей сессии над панелью клавиш; без кнопок — скрыта.
+ *  true — строка появилась или исчезла (высота терминала изменилась). */
+function renderAgentKeys() {
+  const row = $('#agentKeys');
+  const keys = CB.agentKeys(sessions, current);
+  const wasShown = !row.classList.contains('hidden');
+  row.innerHTML = '';
+  for (const k of keys) {
+    const b = document.createElement('button');
+    b.textContent = k.label;
+    b.addEventListener('click', () => { if (current) send({ type: 'key', id: current, keyId: k.id }); });
+    row.appendChild(b);
+  }
+  row.classList.toggle('hidden', keys.length === 0);
+  return wasShown !== keys.length > 0;
 }
 
 function renderTabs() {

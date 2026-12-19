@@ -58,6 +58,15 @@
     return { type: 'create', agent: typeof agent === 'string' && agent ? agent : null, options, cwd };
   }
 
+  /** D-34: кнопки агента сессии id — только {id, label} с непустыми строками (последовательности
+   *  у клиента нет: нажатие — key{id, keyId}, байты подставляет мост). */
+  function agentKeys(sessions, id) {
+    const s = Array.isArray(sessions) ? sessions.find((x) => x && x.id === id) : null;
+    return (s && Array.isArray(s.keys) ? s.keys : [])
+      .filter((k) => k && typeof k.id === 'string' && k.id && typeof k.label === 'string' && k.label)
+      .map((k) => ({ id: k.id, label: k.label }));
+  }
+
   /** D-22.3: контрольный код — ровно 4 цифры строкой (иное не показываем). */
   function isCheckCode(c) {
     return typeof c === 'string' && /^[0-9]{4}$/.test(c);
@@ -211,6 +220,6 @@
 
   return {
     VOICE_MAX_SECONDS, filterPaste, scrollSequence, scrollPlan, buildCreate, confirmPrompt, confirmStatusText, replayGate,
-    requestStore, buildReply, armGuard, boundedSet, errorText, notifyTitle,
+    requestStore, buildReply, armGuard, boundedSet, errorText, notifyTitle, agentKeys,
   };
 });

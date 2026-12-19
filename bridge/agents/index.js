@@ -8,6 +8,8 @@
  *   scroll: 'wheel' | 'pageKeys',            // D-10: чем клиент листает альтернативный экран
  *   scrollStep: number,                      // D-31: строк TUI за одно событие колеса (целое >= 1);
  *       // умолчание адаптера, переопределяется agents.<id>.scrollStep
+ *   keys: [{ id, label, seq }],              // D-34: кнопки панели клавиш (умолчание адаптера, может
+ *       // отсутствовать); реестр заменяет их agents.<id>.keys; seq клиенту не уходит (keys.js)
  *   events: 'hook' | 'sse' | 'none',
  *   available(): boolean,                    // исполняемый файл найден
  *   async spawnSpec({ cwd, title, options, rawArgs }) -> { command, args, env, state },
@@ -35,6 +37,8 @@
  * Отличия от наброска P-2: spawnSpec асинхронный (opencode создаёт сессию через API), без helpers
  * (D-12: сервис opencode общий), добавлены title/state, onInput, isResumeLike, Event.notify.done.
  */
+const { keysFrom, publicKeys } = require('./keys');
+
 const TYPES = { claude: './claude', opencode: './opencode', generic: './generic' };
 const DEFAULT_AGENTS = { claude: {}, opencode: {} };
 const ID_RE = /^[a-z][a-z0-9-]{0,31}$/;
@@ -68,6 +72,8 @@ function loadAgents(config, opts = {}) {
       log(`  Агент «${id}»: ${e.message} — пропущен`);
       continue;
     }
+    // D-34: кнопки — для всех типов одинаково: умолчание адаптера или agents.<id>.keys
+    adapter.keys = keysFrom(id, cfg, adapter.keys, log);
     if (!adapter.available()) {
       // M-8: какую команду искали; null — автопоиск (npm-шим / PATH) ничего не нашёл
       const what = typeof adapter.command === 'string' && adapter.command ? adapter.command : `${type} (автопоиск npm-шима и PATH)`;
@@ -92,7 +98,7 @@ function loadAgents(config, opts = {}) {
     // копии: вызывающий (сериализация в sessions) не может испортить объявление адаптера
     list: () => [...map.values()].map((a) => ({
       id: a.id, name: a.name, options: a.options.map((o) => ({ ...o })), scroll: a.scroll,
-      scrollStep: a.scrollStep,
+      scrollStep: a.scrollStep, keys: publicKeys(a.keys),
     })),
   };
 }

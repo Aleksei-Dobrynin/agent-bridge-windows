@@ -221,6 +221,32 @@ test('works without localStorage; bridge error without text shows a fallback (re
   assert.strictEqual(byId.banner.textContent, '⚠ Ошибка моста');
 });
 
+test('agent keys row (D-34): shown only for a session with keys, tap sends key{id, keyId}', async () => {
+  const KEYS = [{ id: 'tab-prev', label: '◀ вкл' }, { id: 'tab-next', label: 'вкл ▶' }];
+  const withKeys = { ...SESSIONS, sessions: SESSIONS.sessions.map((x) => (x.id === 's_b' ? { ...x, keys: KEYS } : { ...x, keys: [] })) };
+  const app = await started();
+  const row = app.byId.agentKeys;
+  app.recv(withKeys);
+  assert.strictEqual(app.run('current'), 's_a');
+  assert.ok(row.classList.contains('hidden'), 'claude session: no agent keys');
+  app.run("attach('s_b', true)");
+  assert.ok(!row.classList.contains('hidden'));
+  assert.deepStrictEqual(row.children.map((b) => b.textContent), ['◀ вкл', 'вкл ▶']);
+  row.children[1].click();
+  assert.deepStrictEqual(app.lastSent('key'), { type: 'key', id: 's_b', keyId: 'tab-next' });
+  assert.strictEqual(app.lastSent('input'), undefined, 'no raw input for agent keys');
+  // мост сменил набор кнопок (переопределение в конфиге и рестарт) — строка перерисована
+  const resizes = () => app.sent.filter((m) => m.type === 'resize').length;
+  const n = resizes();
+  app.recv(withKeys);
+  assert.strictEqual(resizes(), n, 'same keys -> terminal height unchanged, no resize');
+  app.recv(SESSIONS);
+  assert.ok(row.classList.contains('hidden'), 'no keys in sessions -> row hidden');
+  assert.deepStrictEqual(row.children, []);
+  assert.strictEqual(resizes(), n + 1, 'row hidden -> terminal grew -> resize proposed');
+  assert.strictEqual(app.lastSent('resize').id, 's_b');
+});
+
 test('long-press on a tab offers only to kill a live session; no remove path (m-3)', async () => {
   const app = await started();
   app.run("askKill(sessions[0])");

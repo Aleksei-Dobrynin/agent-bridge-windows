@@ -4,6 +4,20 @@ const test = require('node:test');
 const assert = require('node:assert');
 const CB = require('../web/lib.js');
 
+test('agentKeys (D-34): buttons of the given session, only well-formed {id, label}', () => {
+  const sessions = [
+    { id: 's_a', keys: [] },
+    { id: 's_b', keys: [{ id: 'tab-next', label: 'вкл ▶' }, { id: '', label: 'x' }, { id: 'y', label: '' },
+      { id: 'z' }, null, { id: 'k', label: 'K', seq: 'leak' }] },
+    { id: 's_c' },
+  ];
+  assert.deepStrictEqual(CB.agentKeys(sessions, 's_b'), [{ id: 'tab-next', label: 'вкл ▶' }, { id: 'k', label: 'K' }]);
+  assert.deepStrictEqual(CB.agentKeys(sessions, 's_a'), []);
+  assert.deepStrictEqual(CB.agentKeys(sessions, 's_c'), [], 'old bridge without keys');
+  assert.deepStrictEqual(CB.agentKeys(sessions, 'nope'), []);
+  assert.deepStrictEqual(CB.agentKeys(null, 's_b'), []);
+});
+
 test('filterPaste removes control and invisible chars, keeps text, tab and newline', () => {
   assert.strictEqual(CB.filterPaste('ls -la\r\n'), 'ls -la\n');
   assert.strictEqual(CB.filterPaste('a\x1b[31mb\x07c'), 'a[31mbc');

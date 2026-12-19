@@ -105,7 +105,8 @@ last-reviewed: 2026-12-15
 |---|---|---|---|
 | `create` | `cwd, title, agent, options, force`; владелец: `args, command` | все | `bridge/server.js:1333` |
 | `attach` | `id, cols, rows` → `scrollback` | все | `bridge/server.js:1367` |
-| `input` / `scroll` | `id, data` ≤ 64 КБ; `scroll` не меняет «владельца размера» и не закрывает запрос | все | `bridge/server.js:1385` |
+| `input` / `scroll` | `id, data` ≤ 64 КБ; `scroll` не меняет «владельца размера» и не закрывает запрос | все | `bridge/server.js:1411` |
+| `key` | `id, keyId` (≤32) — кнопка агента (D-34): мост берёт последовательность из `keys` адаптера сессии и вводит её как `input`; неизвестный `keyId` — тихо игнорируется; сырых байтов от клиента нет | все | `bridge/server.js:1414` |
 | `resize` / `kill` / `list` | `id, cols, rows` / `id` / — | все | `bridge/server.js:1438` |
 | `reply` | `id, requestId` (≤128), `decision` | все | `bridge/server.js:1400` |
 | `internet` | — → `internet`; ПК-клиент так забирает свежий ticket по LAN (D-30) | все | `bridge/server.js:1468` |
@@ -119,7 +120,7 @@ last-reviewed: 2026-12-15
 
 | `type` | Поля | Эталон |
 |---|---|---|
-| `sessions` | `sessions[{id,title,cwd,pid,alive,status,createdAt,lastNotify,agent,agentName,scroll,scrollStep}]`, `projects`, `agents[{id,name,options,scroll,scrollStep}]`, `defaultAgent` (`scrollStep` — D-31) | `bridge/server.js:633` |
+| `sessions` | `sessions[{id,title,cwd,pid,alive,status,createdAt,lastNotify,agent,agentName,scroll,scrollStep,keys}]`, `projects`, `agents[{id,name,options,scroll,scrollStep,keys}]`, `defaultAgent` (`scrollStep` — D-31; `keys:[{id,label}]` — D-34, без последовательностей) | `bridge/server.js:640` |
 | `created` / `createConflict` | `id` / `reason:'resumeLive', cwd, live` | `bridge/server.js:1357` |
 | `scrollback` / `output` / `resized` / `exit` | `id, data, alive, cols, rows` / `id, data` / `id, cols, rows` / `id, exitCode` | `bridge/server.js:1379` |
 | `status` | `id, status ∈ idle / working / waiting` | `bridge/lib/session-events.js:32` |
@@ -163,7 +164,9 @@ last-reviewed: 2026-12-15
 - `confirmResult` имеет две формы (паузная — без `confirmId`, с `ok:false`); `replyResult` для `stale`
   несёт `id: sid` (может быть `null` при неверном id сессии) — `bridge/server.js:1406`.
 - Нативный `BridgeService` разбирает только `notify`, `requestClosed`, `replyResult`, `confirmRequest`,
-  `confirmClosed`, `status`, `sessions`, `internet`; остальное — дело WebView (`bridge/web`).
+  `confirmClosed`, `status`, `sessions`, `internet`; остальное — дело WebView (`bridge/web`). Кнопки агента
+  (`keys`, сообщение `key`, D-34) — только в WebView: нативной части и `attach.js` (у владельца — настоящая
+  клавиатура) правка не нужна.
 - `send()` web-клиента пропускает сообщения без `id` только для `create|list|devices|confirm`
   (`bridge/web/app.js:613`).
 - Протоколы keeper↔мост (pipe) и stdout туннеля — только в `ARCHITECTURE.md §7.2–7.3`.

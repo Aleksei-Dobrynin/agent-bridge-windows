@@ -137,7 +137,7 @@ Windows-хост; без Linux-режима и обратной совмести
 
 - Создаётся из `config.example.json` (установщиком или при первом старте). Пути: `~`, `%VAR%`,
   `/` и `\`; относительные пути отбрасываются.
-- `agents.{id}.{type,name,command,prefixArgs,args,scroll,scrollStep,serviceFile}` (D-15.4, D-31); без ключа `agents` —
+- `agents.{id}.{type,name,command,prefixArgs,args,scroll,scrollStep,keys,serviceFile}` (D-15.4, D-31, D-34); без ключа `agents` —
   `claude` и `opencode`, если найдены. `claudeCommand`/`claudeArgs` больше не читаются (D-9),
   `sttPython`/`sttPythonArgs`/`sttModel`/`sttPrompt` — тоже (D-32); при старте — предупреждение.
 - `env` целиком попадает в окружение сессий. Порт можно переопределить `CLAUDE_BRIDGE_LISTEN_PORT`.
@@ -220,6 +220,7 @@ Windows-хост; без Linux-режима и обратной совмести
 #### Адаптеры агентов (`agents/`, D-3, P-2, D-15.3)
 
 Контракт (`agents/index.js`): `id, name, options[], scroll ('wheel'|'pageKeys', D-10), scrollStep (D-31),
+keys[{id,label,seq}] (кнопки панели клавиш, D-34; `agents.<id>.keys` заменяет их, `seq` клиенту не уходит),
 events ('hook'|'sse'|'none'), available(), spawnSpec(), isResumeLike(), onHook(), onInput(),
 subscribe(), reply()`. События адаптера (`status`, `request`, `requestClosed`, `notify`) применяет
 `lib/session-events.js`.
@@ -779,12 +780,12 @@ token, fp, internet (флаг разрешения p2p), nodeTicket (iroh-адр
 
 **Клиент → мост:** `create` (`cwd`, `agent`, `options`, `force`; владельцу также `args`,
 `command`, `title`), `attach` (id/cols/rows), `input`, `scroll` (не двигает владельца размера),
-`resize`, `kill`, `list`, `reply` (`id`, `requestId`, `decision`: `once|always|reject`),
+`key` (`id`, `keyId` — кнопка агента, байты подставляет мост, D-34), `resize`, `kill`, `list`, `reply` (`id`, `requestId`, `decision`: `once|always|reject`),
 `internet`, `registerNode` (только устройство, свой NodeId), `confirm` (`confirmId`, `allow`;
 только сопряжённое устройство), только владелец: `devices`, `setInternet`, `pairinfo`
 (+`confirmed`), `revokeDevice`, `issueLoginToken`, `rotateOwnerToken`.
 
-**Мост → клиент:** `sessions` (сессии с `agent`, `scroll`, `scrollStep`; `agents` с опциями и `scrollStep`; `projects`),
+**Мост → клиент:** `sessions` (сессии с `agent`, `scroll`, `scrollStep`, `keys`; `agents` с опциями, `scrollStep` и `keys` — только `{id,label}`; `projects`),
 `created`, `createConflict` (`live`), `scrollback`, `output`, `resized`, `exit`, `status`,
 `notify` (`event`: `request|done|info`; для `request` — `requestId`, `choices:[{id,label}]`),
 `requestClosed`, `replyResult` (`ok`, `error: stale|failed`), `devices`, `internet`, `pairinfo`,

@@ -76,6 +76,14 @@ function create(id, cfg, opts = {}) {
     // D-31: умолчание opencode (cli.json scroll.speed) в документации не указано, вживую не замерено —
     // 3 строки; при другом scroll.speed — agents.opencode.scrollStep
     scrollStep: scrollStepFrom(cfg, 3),
+    // D-34: вкладки сессий (session.tab.previous/next = alt+up/down) и список сессий (<leader>l,
+    // leader = ctrl+x) — keybinds opencode по умолчанию; живая проба 2.6.4 в ConPTY. Переназначили
+    // клавиши — agents.opencode.keys
+    keys: [
+      { id: 'tab-prev', label: '◀ вкл', seq: '\u001b[1;3A' },
+      { id: 'tab-next', label: 'вкл ▶', seq: '\u001b[1;3B' },
+      { id: 'sessions', label: '☰ сессии', seq: '\u0018l' },
+    ],
     events: 'sse',
     available: () => !!command && !!findOnPath(command),
 

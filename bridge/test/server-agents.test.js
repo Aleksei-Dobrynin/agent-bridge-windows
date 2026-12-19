@@ -14,7 +14,8 @@ test.before(async () => {
     defaultAgent: 'echo',
     claudeCommand: 'claude', // M-7: устаревший ключ — предупреждение при старте
     agents: {
-      echo: { type: 'generic', name: 'Echo', command: process.execPath, args: [FAKE_AGENT] },
+      echo: { type: 'generic', name: 'Echo', command: process.execPath, args: [FAKE_AGENT],
+        keys: [{ id: 'k1', label: 'Кнопка', seq: 'K1' }] }, // D-34
       claude: { command: process.execPath, prefixArgs: [FAKE_AGENT] },
       broken: { type: 'generic', command: 'definitely-not-a-command-cb' },
     },
@@ -116,6 +117,37 @@ test('M-2: agent present but invalid is refused; absent or null -> default agent
   const rn = await createAndAttach(c, { cwd: b.cwd, agent: null });
   assert.strictEqual(rn.type, 'created', 'D-22.4: null = not given');
   assert.strictEqual((await listedSession(c, rn.id)).agent, 'echo');
+});
+
+test('D-34: agent keys — only id/label go to clients; key message types the bridge-side sequence', { timeout: 60000 }, async () => {
+  const c = await b.connect(DEVICE.token);
+  const s = await c.wait((m) => m.type === 'sessions');
+  assert.deepStrictEqual(s.agents.find((a) => a.id === 'echo').keys, [{ id: 'k1', label: 'Кнопка' }]);
+  assert.deepStrictEqual(s.agents.find((a) => a.id === 'claude').keys, []);
+  const r = await createAndAttach(c, { agent: 'echo', cwd: b.cwd });
+  assert.strictEqual(r.type, 'created');
+  assert.deepStrictEqual((await listedSession(c, r.id)).keys, [{ id: 'k1', label: 'Кнопка' }]);
+  await c.waitOutput(r.id, /ARGV:/);
+  // неизвестная кнопка, чужой тип keyId, сырые данные вместо keyId — ничего не пишется в PTY
+  c.send({ type: 'key', id: r.id, keyId: 'nope' });
+  c.send({ type: 'key', id: r.id, keyId: 42 });
+  c.send({ type: 'key', id: r.id, data: 'RAW' });
+  c.send({ type: 'key', id: r.id, keyId: 'k1' });
+  await c.waitOutput(r.id, /ECHO:"K1"/);
+  const echoes = c.output(r.id).match(/ECHO:.*/g);
+  assert.deepStrictEqual(echoes, ['ECHO:"K1"'], JSON.stringify(echoes));
+});
+
+test('D-34: owner command (mirror) session has no keys; key message ignored', { timeout: 60000 }, async () => {
+  const o = await b.connect(b.owner);
+  const r = await createAndAttach(o, { cwd: b.cwd, command: process.execPath, args: [FAKE_AGENT] });
+  assert.strictEqual(r.type, 'created');
+  assert.deepStrictEqual((await listedSession(o, r.id)).keys, []);
+  await o.waitOutput(r.id, /ARGV:/);
+  o.send({ type: 'key', id: r.id, keyId: 'k1' });
+  o.send({ type: 'input', id: r.id, data: 'Z' });
+  await o.waitOutput(r.id, /ECHO:"Z"/);
+  assert.doesNotMatch(o.output(r.id), /K1/);
 });
 
 test('M-7: warning about the ignored claudeCommand/claudeArgs at startup', () => {

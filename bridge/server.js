@@ -23,6 +23,7 @@ const { pickLanAddress } = require('./lib/lan');
 const MDNS = require('./lib/mdns');
 const { loadAgents, normalizeOptions } = require('./agents');
 const generic = require('./agents/generic');
+const { publicKeys, keySeq } = require('./agents/keys');
 const { findOnPath } = require('./lib/which');
 const SE = require('./lib/session-events');
 const { Confirmations, confirmView } = require('./lib/confirmations');
@@ -337,6 +338,21 @@ function keeperWrite(session, data) {
   return keeperSend(session, { t: 'in', d: data });
 }
 
+/** Ввод человека в PTY (WS input и кнопки агента key, D-34); d === null — нечего слать. */
+function typeInput(ws, s, d) {
+  if (d === null) return;
+  if (s.lastInput !== ws) {
+    s.lastInput = ws; // клиент начал печатать — PTY подстраивается под него
+    if (ws.desired) resizePty(s, ws.desired.cols, ws.desired.rows);
+  }
+  // ввод в PTY с любого клиента может ответить на диалог агента: запрос больше не
+  // актуален (D-15 п. 9); только для ввода человека — не для scroll и не для клавиш reply.
+  // M-9: только если ввод действительно ушёл keeper'у — иначе диалог не отвечен
+  if (keeperSend(s, { t: 'in', d })) {
+    emitEvents(s, adapterCall(s, 'onInput', () => s.adapter.onInput(s, d), []));
+  }
+}
+
 /** Вызов адаптера: исключение адаптера не роняет мост и не ломает сессию (контракт P-2). */
 function adapterCall(session, what, fn, fallback) {
   try {
@@ -635,6 +651,7 @@ function sessionList() {
     agentName: s.adapter.name,
     scroll: s.adapter.scroll, // D-10
     scrollStep: s.adapter.scrollStep, // D-31
+    keys: publicKeys(s.adapter.keys), // D-34: без последовательностей
   }));
 }
 
@@ -1392,19 +1409,12 @@ wss.on('connection', (ws, req, who) => {
           break;
         }
         case 'input':
-          if (s && s.alive) {
-            if (s.lastInput !== ws) {
-              s.lastInput = ws; // клиент начал печатать — PTY подстраивается под него
-              if (ws.desired) resizePty(s, ws.desired.cols, ws.desired.rows);
-            }
-            const d = V.str(m.data, 65536);
-            // ввод в PTY с любого клиента может ответить на диалог агента: запрос больше не
-            // актуален (D-15 п. 9); только для input — не для scroll и не для клавиш reply.
-            // M-9: только если ввод действительно ушёл keeper'у — иначе диалог не отвечен
-            if (d !== null && keeperSend(s, { t: 'in', d })) {
-              emitEvents(s, adapterCall(s, 'onInput', () => s.adapter.onInput(s, d), []));
-            }
-          }
+          if (s && s.alive) typeInput(ws, s, V.str(m.data, 65536));
+          break;
+        case 'key':
+          // D-34: кнопка агента — клиент шлёт только keyId, последовательность берётся из объявления
+          // адаптера; для PTY это обычный ввод человека (как input)
+          if (s && s.alive) typeInput(ws, s, keySeq(s.adapter, V.str(m.keyId, 32)));
           break;
         case 'reply': {
           // D-4: семантический ответ на запрос разрешения; мост проверяет, что запрос ещё ждёт

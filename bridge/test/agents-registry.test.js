@@ -38,7 +38,54 @@ test('defaultAgent from config when available, otherwise first', () => {
 
 test('list() exposes only public fields', () => {
   const reg = loadAgents({ agents: { echo: { command: process.execPath, name: 'Echo' } } }, quiet);
-  assert.deepStrictEqual(reg.list(), [{ id: 'echo', name: 'Echo', options: [], scroll: 'pageKeys', scrollStep: 1 }]);
+  assert.deepStrictEqual(reg.list(), [{ id: 'echo', name: 'Echo', options: [], scroll: 'pageKeys', scrollStep: 1, keys: [] }]);
+});
+
+test('keys (D-34): adapter default, agents.<id>.keys replaces it; invalid entries skipped with a log line', () => {
+  const logged = [];
+  const reg = loadAgents({ agents: {
+    g: { command: process.execPath, keys: [
+      { id: 'next', label: '  вкл\u0007 ▶ ', seq: '\u001b[1;3B' },
+      { id: 'Bad Id', label: 'x', seq: 'x' },
+      { id: 'nolabel', seq: 'x' },
+      { id: 'blank', label: ' ' + String.fromCharCode(0x200b) + ' ', seq: 'x' }, // только невидимое
+      { id: 'noseq', label: 'x' },
+      { id: 'long', label: 'x', seq: 'x'.repeat(257) },
+      { id: 'next', label: 'dup', seq: 'y' },
+      'junk',
+      { id: 'list', label: 'L'.repeat(60), seq: '\u0018l' },
+    ] },
+    plain: { command: process.execPath },
+    str: { command: process.execPath, keys: 'alt+down' },
+    oc: { type: 'opencode', command: process.execPath },
+    ocnone: { type: 'opencode', command: process.execPath, keys: [] },
+  } }, { log: (m) => logged.push(m) });
+  const g = reg.get('g').keys;
+  assert.deepStrictEqual(g.map((k) => k.id), ['next', 'list']);
+  assert.deepStrictEqual(g[0], { id: 'next', label: 'вкл ▶', seq: '\u001b[1;3B' }, 'label cleaned, seq kept raw');
+  assert.ok(g[1].label.length <= 24, 'label clipped: ' + g[1].label);
+  assert.strictEqual(logged.filter((m) => /«g»/.test(m)).length, 7, logged.join('\n'));
+  assert.ok(!logged.some((m) => m.includes('\u001b') || m.includes('\u0018')), 'sequences are not logged');
+  assert.deepStrictEqual(reg.get('plain').keys, [], 'generic: no keys without config');
+  assert.deepStrictEqual(reg.get('str').keys, [], 'not an array -> adapter default');
+  assert.match(logged.join('\n'), /«str».*keys.*не массив/);
+  assert.deepStrictEqual(reg.get('oc').keys.map((k) => k.id), ['tab-prev', 'tab-next', 'sessions']);
+  assert.deepStrictEqual(reg.get('ocnone').keys, [], 'empty array = no buttons');
+  // клиенту — только id и подпись, без последовательностей; копии
+  const listed = reg.list().find((a) => a.id === 'g');
+  assert.deepStrictEqual(listed.keys, [{ id: 'next', label: 'вкл ▶' }, { id: 'list', label: g[1].label }]);
+  listed.keys[0].label = 'changed';
+  assert.strictEqual(reg.get('g').keys[0].label, 'вкл ▶');
+});
+
+test('keySeq / publicKeys (D-34): lookup by id only, no seq for clients', () => {
+  const { keySeq, publicKeys } = require('../agents/keys');
+  const adapter = { keys: [{ id: 'a', label: 'A', seq: 'X' }] };
+  assert.strictEqual(keySeq(adapter, 'a'), 'X');
+  for (const bad of ['b', null, undefined, 42, '']) assert.strictEqual(keySeq(adapter, bad), null, String(bad));
+  assert.strictEqual(keySeq({}, 'a'), null, 'adapter without keys (owner command mirror)');
+  assert.deepStrictEqual(publicKeys(adapter.keys), [{ id: 'a', label: 'A' }]);
+  assert.deepStrictEqual(publicKeys(undefined), []);
 });
 
 test('scrollStep (D-31): integer >= 1 from config, otherwise 1; claude/opencode can be overridden', () => {

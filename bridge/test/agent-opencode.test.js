@@ -57,6 +57,15 @@ test('declaration: askShell option, wheel scroll, sse events', async () => {
   assert.deepStrictEqual(a.onInput({}, 'x'), []);
 });
 
+test('D-34: default agent keys — session tabs (Alt+Up/Down) and session list (Ctrl+X L)', async () => {
+  const { a } = await setup();
+  assert.deepStrictEqual(a.keys, [
+    { id: 'tab-prev', label: '◀ вкл', seq: '\u001b[1;3A' },
+    { id: 'tab-next', label: 'вкл ▶', seq: '\u001b[1;3B' },
+    { id: 'sessions', label: '☰ сессии', seq: '\u0018l' },
+  ]);
+});
+
 test('spawnSpec: API session (D-14 permissions only with askShell), TUI args, password env', async () => {
   const { fake, a } = await setup();
   const spec = await a.spawnSpec({ cwd: 'C:\\w', title: 'T', options: { askShell: true }, rawArgs: [] });

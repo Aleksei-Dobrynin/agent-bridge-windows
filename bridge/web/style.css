@@ -89,6 +89,15 @@ body.has-session #placeholder { display: none; }
   border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 13px;
 }
 #keys button:active { background: #2563eb; }
+/* D-34: кнопки агента — своя строка над панелью; много кнопок — листается вбок */
+#agentKeys { display: flex; gap: 4px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; }
+#agentKeys::-webkit-scrollbar { display: none; }
+#agentKeys.hidden { display: none; }
+#agentKeys button {
+  flex: 0 0 auto; padding: 9px 12px; border-radius: 8px; white-space: nowrap;
+  border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 13px;
+}
+#agentKeys button:active { background: #2563eb; }
 #inputrow { display: flex; gap: 6px; }
 #msg {
   flex: 1; padding: 11px 12px; border-radius: 10px; border: 1px solid #475569;

@@ -61,6 +61,7 @@ last-reviewed: 2026-12-09
 | 10 | Выделение пальцем: долгое нажатие 500 мс, `preventDefault` на `touchstart` (иначе нативный long-press Android съедает жест), два ползунка `selh`, автоскролл у краёв (`AUTOSCROLL_ZONE = 48`), в альтернативном экране — `detectShift` | ARCHITECTURE §6.2 | ❌ `{ passive: true }` на `touchstart` терминала — ✅ перехват жеста целиком | `bridge/web/app.js:355-382`, `bridge/web/app.js:182-196`, `bridge/web/app.js:225` |
 | 11 | Данные моста в DOM — только через `textContent` (`innerHTML = ''` — лишь очистка контейнера) | ARCHITECTURE §8 «Кража токена через XSS в WebView» | ❌ `el.innerHTML = m.message` — ✅ `el.textContent = …` | `bridge/web/app.js:691`, `bridge/web/app.js:980` |
 | 12 | Скрипты — только `'self'` (CSP в `<meta>` и заголовком моста): без inline-скриптов и CDN; xterm — из `/vendor/*`, который мост отдаёт из `node_modules` | P-10 (защита в глубину), ARCHITECTURE §3.3 «Заголовки безопасности» | ❌ `<script>…</script>`, `onclick="…"` в HTML — ✅ `addEventListener` в `app.js` | `bridge/web/index.html:8`, `bridge/server.js:95-110` |
+| 13 | Кнопки агента (D-34) — строка `#agentKeys` над панелью клавиш из `sessions[].keys` текущей сессии (`CB.agentKeys`), без кнопок скрыта, много — листается вбок; нажатие — только `key{id, keyId}`, последовательности у клиента нет; строка рисуется до `viewport()` в `attach`, смена её видимости по `sessions` → `refit()` | D-34: знание об агенте — в адаптере, клиент от агента не зависит; строка отнимает высоту у терминала | ❌ `if (s.agent === 'opencode')`, `input` с байтами кнопки — ✅ `renderAgentKeys()` | `bridge/web/app.js:639`, `bridge/web/lib.js:63` |
 
 ## 3. Переиспользуемое (обязан использовать)
 
@@ -73,6 +74,7 @@ last-reviewed: 2026-12-09
 | `buildCreate`, `buildReply` | `bridge/web/lib.js:55`, `bridge/web/lib.js:187` | сообщения `create` и `reply` |
 | `requestStore`, `armGuard`, `boundedSet` | `bridge/web/lib.js:139`, `bridge/web/lib.js:195`, `bridge/web/lib.js:78` | открытые запросы, защита от двойного тапа, память о виденных id |
 | `replayGate` | `bridge/web/lib.js:122` | подавление ввода при проигрывании буфера |
+| `agentKeys` | `bridge/web/lib.js:63` | кнопки агента текущей сессии (D-34) |
 | `confirmPrompt`, `confirmStatusText`, `isCheckCode`, `errorText`, `notifyTitle` | `bridge/web/lib.js:62-117` | тексты диалогов, баннеров и уведомлений |
 | `send()` (тип без `id` — только из `NO_ID_TYPES`) | `bridge/web/app.js:613-618` | любая отправка в WS |
 
@@ -97,8 +99,10 @@ last-reviewed: 2026-12-09
   копии расходятся (на 2026-10-31 файлы идентичны).
 - Известные ограничения (ARCHITECTURE §12): два одновременных подтверждения — показывается последнее (D-22.5);
   в `#reqbar` — кнопки одного верхнего запроса, остальные счётчиком «+N» (D-24).
-- Ручные сценарии на телефоне (прокрутка, выделение, подтверждения, кнопки запросов) не пройдены на устройстве
-  (подплан 3, задача 11; ARCHITECTURE §12) — проверено только тестами node и отладочной сборкой.
+- Ручные сценарии на телефоне (выделение, подтверждения, кнопки запросов) не пройдены на устройстве
+  (подплан 3, задача 11; ARCHITECTURE §12) — проверено только тестами node и отладочной сборкой. Прокрутка
+  пальцем с регулятором чувствительности (D-31) и кнопки агента (D-34) проверены пользователем на телефоне
+  2026-12-19 (debug-APK).
 
 ## 6. Open Questions
 

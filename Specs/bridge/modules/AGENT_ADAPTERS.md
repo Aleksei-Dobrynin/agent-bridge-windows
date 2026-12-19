@@ -11,6 +11,7 @@ sources:
   - bridge/agents/opencode.js
   - bridge/agents/opencode-client.js
   - bridge/agents/generic.js
+  - bridge/agents/keys.js
   - bridge/lib/session-events.js
   - bridge/lib/display-text.js
   - bridge/server.js
@@ -39,6 +40,7 @@ last-reviewed: 2026-12-15
 | `id`, `name`, `options[{id,label,type:'bool'}]` | диалог новой сессии; устройство шлёт только id опций (P-3) |
 | `scroll: 'wheel'\|'pageKeys'` | чем клиент листает альтернативный экран (D-10) |
 | `scrollStep: number` | строк TUI за одно событие колеса (целое ≥ 1, D-31): claude 1, opencode 3 (не замерено), generic 1; переопределяется `agents.<id>.scrollStep` (`bridge/agents/scroll-step.js:3`) |
+| `keys: [{id,label,seq}]` | кнопки агента на панели клавиш клиента (D-34): умолчание адаптера (может отсутствовать — нет кнопок); реестр заменяет его целиком `agents.<id>.keys` (`[]` — без кнопок, не массив — умолчание + строка в логе); `id` — `^[a-z][a-z0-9-]{0,31}$`, `label` — `labelText` ≤ 24, `seq` — сырые байты 1…256, ≤ 16 кнопок; клиенту — только `{id,label}`, нажатие — WS `key` (`bridge/agents/keys.js:15`) |
 | `events: 'hook'\|'sse'\|'none'` | источник событий |
 | `available()` | исполняемый файл найден; недоступный адаптер не регистрируется |
 | `async spawnSpec({cwd,title,options,rawArgs})` → `{command,args,env,state}` | что запустит keeper; `env` — добавка к окружению; `state` → `meta.agentState` |
@@ -87,15 +89,17 @@ last-reviewed: 2026-12-15
 | 7 | Карта: `permission.asked` → `request` + `waiting`; `permission.replied` → `requestClosed`; `session.execution.started` → `working`; `succeeded`/`failed`/`interrupted` → `idle` + `notify{done}`; «Всегда» — только при непустом `save[]` | живая проба; D-23.6 | `bridge/agents/opencode.js:135` |
 | 8 | Дочерние сессии субагентов (`session.created` с `parentID`, поиск `GET /api/session?parentID=` до глубины 4): их `permission.*` — подписчику корня, `execution.*` статус корня не меняют; `agentSessionId` запроса — дочерняя сессия, ответ идёт по её пути | D-23.3 (B-3) | `bridge/agents/opencode-client.js:337` |
 | 9 | Ответ — `POST /api/session/{sid}/permission/{rid}/reply {decision}`: 204/200 → ok, 404 `PermissionNotFoundError` → stale, прочее (вкл. сетевой сбой) → failed | D-12, M-6 | `bridge/agents/opencode-client.js:191` |
-| 10 | Ввод в TUI запрос не закрывает (`onInput` пуст) — закрытие придёт как `permission.replied`; после `kill` сессия в сервисе не удаляется | D-15.11 | `bridge/agents/opencode.js:108` |
+| 10 | Ввод в TUI запрос не закрывает (`onInput` пуст) — закрытие придёт как `permission.replied`; после `kill` сессия в сервисе не удаляется | D-15.11 | `bridge/agents/opencode.js:116` |
+| 11 | Кнопки по умолчанию — keybinds opencode: «◀ вкл» `Alt+↑` (`\u001b[1;3A`, `session.tab.previous`), «вкл ▶» `Alt+↓` (`\u001b[1;3B`, `session.tab.next`), «☰ сессии» `Ctrl+X L` (`\u0018l`, `<leader>l`); переназначили клавиши — `agents.opencode.keys` | D-34; живая проба 2.6.4 в ConPTY | `bridge/agents/opencode.js:82` |
 
 ### 2.4 `generic` (events: none) и новый агент
 
 `generic` — только зеркало (D-15.5): `command` обязателен, `args`, `scroll` из конфига (по умолчанию
-`pageKeys`), `scrollStep` (по умолчанию 1), ни статусов, ни запросов, `reply` → `ok:false` (`bridge/agents/generic.js:7`).
+`pageKeys`), `scrollStep` (по умолчанию 1), `keys` (по умолчанию нет), ни статусов, ни запросов, `reply` → `ok:false` (`bridge/agents/generic.js:7`).
+Сессия своей команды владельца (зеркало вне реестра) кнопок не имеет.
 
 > **Правило.** Новый TUI-агент без событий подключать **конфигом**:
-> `agents.<id> = { type:'generic', command, args, scroll, scrollStep }`. Новый тип адаптера (события/ответы) —
+> `agents.<id> = { type:'generic', command, args, scroll, scrollStep, keys }`. Новый тип адаптера (события/ответы) —
 > модуль `bridge/agents/<type>.js` с `create(id, cfg, opts)` по контракту §2.1, регистрация в `TYPES`,
 > тест `bridge/test/agent-<type>.test.js` с фейком — и только после «да» оператора.
 > **Почему.** D-3: прочие агенты подключаются без кода; новый адаптер — изменение интерфейса/скоупа
@@ -113,6 +117,7 @@ last-reviewed: 2026-12-15
 | `ESC` (Esc в win32-input-mode) | `bridge/lib/win32-input.js:8` | клавиша отказа |
 | `OpencodeClient`, `sseParser` | `bridge/agents/opencode-client.js:426` | любой обмен с сервисом opencode |
 | `applyEvents`, `closeAllRequests`, `DECISIONS` | `bridge/lib/session-events.js:73` | применение событий (только в мосте) |
+| `keysFrom`, `publicKeys`, `keySeq` | `bridge/agents/keys.js:15`, `bridge/agents/keys.js:44`, `bridge/agents/keys.js:49` | кнопки агента: конфиг/умолчание, выдача клиенту, последовательность по `keyId` (D-34) |
 
 ## 4. Эталонные реализации
 
